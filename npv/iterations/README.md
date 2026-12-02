@@ -20,4 +20,6 @@
 | 02 | `gemini_02_败例核查与v2.1列表页修订.md` | `codeagent_02.md` | 已回传 |
 | 03 | `gemini_03_盲审校准与hydrogen定稿验收.md` | 人工直接复核通过（确认准确） | 已通过 |
 | 04 | `gemini_04_冻结2万总清单与过夜全量推理.md` | 已跑完 20,000 对（体检随 05 一并回传） | 已完成 |
-| 05 | `gemini_05_2万对V1四方同台拟合与诊断.md` | `codeagent_05_2万对V1四方同台拟合报告.md`（待回传） | 已发布 |
+| 05 | `gemini_05_2万对V1四方同台拟合与诊断.md` | `codeagent_05.md` / `codeagent_05_v2.md`（六表全齐版） | 已回传（Test 74.67% 反超 XGBoost；发现稀疏二值权重膨胀，待 V1.1 修正 + V2 文本蒸馏） |
+| 06（主执行） | `carbon_06_快速上线版修复与小样本档位校准.md` + 配套套件 `gemini_research/v1_fast/` | 待回传 `codeagent_06.md` | 2026-12-02 已推送至 `agent/npv-page-value-score`：Stage 1 零调用一键跑通修复版 `v1_ga2m_fix`（移除二值 `sd` 膨胀、单调连续折线防扎堆、严格线上字段边界）+ `legacy_refit` + 带分差一致率 + 语义分群校验；Stage 2 缩减为 ~3,500 次 `DeepSeek-V4.1-Flash-1017` 轻量五档（`tier_v1`）校准与定级甲/乙对比 |
+| 06（参考稿） | `claude_06_单页档位标注与V1查证.md`（Claude 起草，前缀 `claude_`） | — | 保留五档 `tier_v1` 定义与问题拆解作参考，实际执行以 `carbon_06` 为准 |
