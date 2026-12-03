@@ -881,3 +881,122 @@ def export_fast_java(model: OrdinalFastGAM, out_dir: str, tag: str = "v1_ga2m_fi
     with open(os.path.join(out_dir, f"formula_{tag}.java.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(java) + "\n")
     return payload
+
+
+def evaluate_head_diagnostics(
+    raw_scores: np.ndarray,
+    levels_new: np.ndarray,
+    levels_old: np.ndarray,
+    T: Dict[str, np.ndarray],
+    urls: Sequence[str],
+    hosts: np.ndarray,
+    records: Sequence[Dict[str, Any]],
+    page_meta: Dict[str, Dict[str, str]],
+    ia_dev: np.ndarray,
+    ib_dev: np.ndarray,
+    y_dev: np.ndarray,
+    dev_page_mask: np.ndarray,
+    top_k: int = 20,
+) -> Dict[str, Any]:
+    """Carbon-07 头部专项体检：强强对一致率、900+/800+ 招投标/软文/后缀混入率、Top 20 最高分明细与旧900+大跌页复核。
+
+    注意：rule_transact（标题+URL关键词）和 page_meta 在此函数内**仅作离线体检标尺**，绝不进入模型特征。
+    """
+    d_dev = raw_scores[ia_dev] - raw_scores[ib_dev]
+    old_a = np.nan_to_num(levels_old[ia_dev], nan=-1.0)
+    old_b = np.nan_to_num(levels_old[ib_dev], nan=-1.0)
+    sr_a = np.nan_to_num(T["sr"][ia_dev], nan=0.0)
+    sr_b = np.nan_to_num(T["sr"][ib_dev], nan=0.0)
+
+    head_slices: Dict[str, Any] = {}
+    for sname, mask in (
+        ("dev_npv900_all", (old_a >= 900) | (old_b >= 900)),
+        ("dev_npv900_vs_700", ((old_a >= 900) & (old_b >= 700)) | ((old_b >= 900) & (old_a >= 700))),
+        ("dev_both_sr75", (sr_a >= 75.0) & (sr_b >= 75.0)),
+        ("dev_both_sr85", (sr_a >= 85.0) & (sr_b >= 85.0)),
+    ):
+        acc, n_dec = directional_agreement(d_dev[mask], y_dev[mask])
+        macc, n_mch = strong_pair_agreement(d_dev[mask], y_dev[mask])
+        head_slices[sname] = {
+            "n_rows": int(mask.sum()),
+            "n_decided": n_dec,
+            "dir_acc": round(acc, 4) if not math.isnan(acc) else None,
+            "much_acc": round(macc, 4) if not math.isnan(macc) else None,
+            "n_much": n_mch,
+        }
+
+    # 800+ / 900+ 离线纯度与招投标/长文/后缀泄漏检查
+    leakage: Dict[str, Any] = {}
+    for thr in (800, 900):
+        idxs = np.flatnonzero(dev_page_mask & np.isfinite(levels_new) & (levels_new >= thr))
+        if len(idxs) == 0:
+            leakage[f"ge_{thr}"] = {"n_pages": 0}
+            continue
+        m_cnt = len(idxs)
+        transact_rate = float(np.mean(T["rule_transact"][idxs] > 0.5)) if "rule_transact" in T else float("nan")
+        gov_rate = float(np.mean(T["url_is_gov"][idxs] > 0.5))
+        edu_rate = float(np.mean(T["url_is_edu"][idxs] > 0.5))
+        ow_rate = float(np.mean(T["ow"][idxs] > 0.5))
+        med_sr = float(np.nanmedian(T["sr"][idxs]))
+        med_len = float(np.nanmedian(T["pure_text_len"][idxs]))
+        promo_cnt = sum(1 for i in idxs if page_meta.get(urls[int(i)], {}).get("promotion") == "是")
+        non_body_cnt = sum(
+            1 for i in idxs
+            if page_meta.get(urls[int(i)], {}).get("page_form", "实质正文页") not in ("实质正文页", "")
+        )
+        leakage[f"ge_{thr}"] = {
+            "n_pages": m_cnt,
+            "bidding_transact_rate_offline": round(transact_rate, 4) if not math.isnan(transact_rate) else None,
+            "promotion_yes_rate": round(promo_cnt / m_cnt, 4),
+            "non_body_form_rate": round(non_body_cnt / m_cnt, 4),
+            "gov_suffix_rate": round(gov_rate, 4),
+            "edu_suffix_rate": round(edu_rate, 4),
+            "ow_rate": round(ow_rate, 4),
+            "median_sr": round(med_sr, 1),
+            "median_text_len": int(round(med_len)),
+        }
+
+    def fmt_page(idx: int, rank_no: Optional[int] = None) -> Dict[str, Any]:
+        u = urls[idx]
+        m = page_meta.get(u, {})
+        title = str(records[idx].get("title", "") or "").replace("\t", " ").replace("\n", " ")[:44]
+        row = {
+            "host": str(hosts[idx]),
+            "sr": None if math.isnan(T["sr"][idx]) else int(round(float(T["sr"][idx]))),
+            "ow": int(T["ow"][idx] > 0.5),
+            "adc": int(T["adc_raw"][idx]),
+            "len": int(T["pure_text_len"][idx]),
+            "old_npv": int(levels_old[idx]) if np.isfinite(levels_old[idx]) else None,
+            "new_npv": int(levels_new[idx]) if np.isfinite(levels_new[idx]) else None,
+            "raw_score": round(float(raw_scores[idx]), 4),
+            "offline_is_bidding": int(T["rule_transact"][idx] > 0.5) if "rule_transact" in T else 0,
+            "publisher_type": m.get("publisher_type", ""),
+            "page_form": m.get("page_form", ""),
+            "promotion": m.get("promotion", ""),
+            "title": title,
+        }
+        if rank_no is not None:
+            row["rank"] = rank_no
+        return row
+
+    dev_valid = np.flatnonzero(dev_page_mask & np.isfinite(raw_scores) & np.isfinite(levels_new))
+    top_order = dev_valid[np.argsort(-raw_scores[dev_valid])[:top_k]]
+    top_pages = [fmt_page(int(i), rank_no=k + 1) for k, i in enumerate(top_order)]
+
+    # 现网 900+ 中在新模型下跌幅最大的 Top K 页（核查跌下去的是水页还是真权威页）
+    old_head = np.flatnonzero(dev_page_mask & np.isfinite(levels_old) & (levels_old >= 900) & np.isfinite(levels_new))
+    old_head_drops = []
+    if len(old_head) > 0:
+        deltas = levels_new[old_head] - levels_old[old_head]
+        drop_ord = old_head[np.argsort(deltas)[:top_k]]
+        for idx in drop_ord:
+            r = fmt_page(int(idx))
+            r["delta"] = int(levels_new[int(idx)] - levels_old[int(idx)])
+            old_head_drops.append(r)
+
+    return {
+        "head_pair_slices": head_slices,
+        "head_leakage_audit": leakage,
+        "top20_highest_dev_pages": top_pages,
+        "top20_old900_biggest_drops": old_head_drops,
+    }

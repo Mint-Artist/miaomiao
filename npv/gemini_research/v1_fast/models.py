@@ -244,6 +244,156 @@ class ColSpec:
         return self.term
 
 
+def compute_head_pair_weights(
+    T: Dict[str, np.ndarray],
+    ia: np.ndarray,
+    ib: np.ndarray,
+    w_both_head: float = 5.0,
+    w_one_head: float = 2.5,
+) -> Tuple[np.ndarray, Dict[str, Any]]:
+    """纯基于线上输入特征（不依赖 online_npv 或任何标签，零泄漏）计算头部强强对训练权重。
+
+    - 双边高权威强强对（min(sr_a, sr_b) >= 75，或双边 sr>=65 且均命中 ow/adc>=2）：权重 w_both_head（默认 5.0）
+    - 单边顶级权威涉头对（max(sr_a, sr_b) >= 85，或任一侧 adc>=2）：权重 w_one_head（默认 2.5）
+    - 其余中低端对：权重 1.0
+    """
+    sr_a = np.nan_to_num(T["sr"][ia], nan=0.0)
+    sr_b = np.nan_to_num(T["sr"][ib], nan=0.0)
+    ow_a = np.nan_to_num(T["ow"][ia], nan=0.0) > 0.5
+    ow_b = np.nan_to_num(T["ow"][ib], nan=0.0) > 0.5
+    adc_a = np.nan_to_num(T["adc_ge2"][ia], nan=0.0) > 0.5
+    adc_b = np.nan_to_num(T["adc_ge2"][ib], nan=0.0) > 0.5
+
+    both_head = (np.minimum(sr_a, sr_b) >= 75.0) | (
+        (np.minimum(sr_a, sr_b) >= 65.0) & (ow_a | adc_a) & (ow_b | adc_b)
+    )
+    one_head = (~both_head) & ((np.maximum(sr_a, sr_b) >= 85.0) | adc_a | adc_b)
+
+    w = np.ones(len(ia), dtype=float)
+    w[one_head] = float(w_one_head)
+    w[both_head] = float(w_both_head)
+    # 归一化到均值=1.0，保持 L2 正则尺度与等权模型完全可比
+    w_norm = w / max(float(np.mean(w)), 1e-12)
+    stats = {
+        "n_pairs": int(len(ia)),
+        "both_head_count": int(both_head.sum()),
+        "both_head_weight_share": round(float(w[both_head].sum() / max(float(w.sum()), 1e-12)), 4),
+        "one_head_count": int(one_head.sum()),
+        "one_head_weight_share": round(float(w[one_head].sum() / max(float(w.sum()), 1e-12)), 4),
+        "mid_low_weight_share": round(float(w[~(both_head | one_head)].sum() / max(float(w.sum()), 1e-12)), 4),
+    }
+    return w_norm, stats
+
+
+def build_clean_head_spec(
+    T: Dict[str, np.ndarray],
+    mode: str = "ga2m_clean",
+    active_pc_bits: Optional[List[int]] = None,
+) -> List[Dict[str, Any]]:
+    """Carbon-07 头部回正减法特征规格（100% 线上 Spark 可得字段，零 title/mdc，根治招投标冲顶）：
+      1. 彻底移除 url_path_depth_norm（杜绝斜杠越深分越高）；
+      2. 彻底移除独立 url_is_gov / url_is_edu 加分（站点底盘完全回归 sr/spr/dr/ow/adc，细化 sr 顶级尾部 85→92→97→100）；
+      3. 正文长度严格封顶（只罚短页，log_text_len 封顶在 ~600 字，page_delta_log_len 封顶在 0.0，长文零额外加分）；
+      4. 彻底移除易被招投标 PDF 蹭分的正向文档/披露交互项，仅保留高 sr 及高 ow/adc 下的负向水页回收交互。
+    """
+    sr_knots = [0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 85.0, 92.0, 97.0, 100.0]
+    spr_knots = [0.0, 0.10, 0.25, 0.45, 0.70, 1.0]
+    hlen_knots = [4.0, 5.2, 6.2]       # 封顶在 exp(6.2)≈490 字：只罚极短垃圾站，不奖长文招投标站
+    tlen_knots = [4.0, 5.2, 6.4]       # 封顶在 exp(6.4)≈600 字：实质正文以上长短同权
+    dlen_knots = [-2.0, -1.0, -0.3, 0.0]  # 封顶在 0.0：只罚低于本站均值的短页，长文绝不加分
+
+    # 仅使用线上 ow / adc>=2 构成的官方站点指示（不依赖独立 .gov/.edu 后缀）
+    if "is_ow_or_adc" not in T:
+        T["is_ow_or_adc"] = np.maximum(
+            np.where(np.isfinite(T["ow"]) & (T["ow"] > 0.5), 1.0, 0.0),
+            np.where(np.isfinite(T["adc_ge2"]) & (T["adc_ge2"] > 0.5), 1.0, 0.0),
+        )
+
+    terms: List[Dict[str, Any]] = [
+        # 站点层（纯粹回归现网核心站点权威 + 负向低质站修正）
+        {"name": "sr", "layer": "站点", "kind": "ramps", "knots": sr_knots, "mono": 1},
+        {"name": "spr_norm", "layer": "站点", "kind": "ramps", "knots": spr_knots, "mono": 1},
+        {"name": "dr", "layer": "站点", "kind": "linear", "mono": 1},
+        {"name": "ow", "layer": "站点", "kind": "linear", "mono": 1},
+        {"name": "adc_ge2", "layer": "站点", "kind": "linear", "mono": 1},
+        {"name": "adc_eq3", "layer": "站点", "kind": "linear", "mono": 1},
+        {"name": "url_is_ugc_sub", "layer": "站点", "kind": "linear", "mono": -1},
+        {"name": "host_mean_log_len", "layer": "站点", "kind": "ramps", "knots": hlen_knots, "mono": 1},
+        {"name": "host_list_ratio", "layer": "站点", "kind": "linear", "mono": -1},
+        # 页面层（长度封顶只罚短 + 纯负向/中性形态信号，不含 url_path_depth 与正向文档加分）
+        {"name": "log_text_len", "layer": "页面", "kind": "ramps", "knots": tlen_knots, "mono": 1},
+        {"name": "page_delta_log_len", "layer": "页面", "kind": "ramps", "knots": dlen_knots, "mono": 1},
+        {"name": "is_short_lt150", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "is_short_lt300", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_root", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_has_query", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_user_path", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_list_path", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_news_path", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_transact_path", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "url_is_routine_path", "layer": "页面", "kind": "linear", "mono": -1},
+        # pc 负面/中性形态家族（严格封顶 <=0：页面层只罚低质、不凭空乱加分，等价于“对数乘法”护住头部）
+        {"name": "pc_grp_list_index", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "pc_grp_low_util", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "pc_grp_risk_filter", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "pc_grp_ugc_comm", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "pc_grp_entertainment", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "pc_grp_home", "layer": "页面", "kind": "linear", "mono": -1},
+        {"name": "ugcq_is_neg1", "layer": "页面", "kind": "linear", "mono": -1},
+    ]
+
+    bits = active_pc_bits if active_pc_bits is not None else [
+        int(k.split("_")[-1]) for k in T if k.startswith("pc_bit_")
+    ]
+    for b in sorted(bits):
+        k = f"pc_bit_{b}"
+        if k in T:
+            # 仅文章页(17)/百科页(23)放开方向，其余独立 pc 位严格限制 <=0（防止 bit28/bit40 等把非权威页抬进 900+）
+            mono_b = 0 if b in (17, 23) else -1
+            terms.append({"name": k, "layer": "页面", "kind": "linear", "mono": mono_b})
+
+    if mode == "ga2m_clean":
+        # 仅保留纯粹的负向“高权威站低质/水页回收”二维交互
+        for risk_feat in (
+            "pc_grp_list_index",
+            "pc_grp_low_util",
+            "url_is_list_path",
+            "url_is_ugc_sub",
+            "is_short_lt300",
+            "url_is_transact_path",
+            "url_is_routine_path",
+        ):
+            if risk_feat in T:
+                terms.append({
+                    "name": f"sr_x_{risk_feat}",
+                    "layer": "交互",
+                    "kind": "inter2d_ramps",
+                    "x": "sr",
+                    "y": risk_feat,
+                    "x_knots": [40.0, 70.0, 95.0],
+                    "mono": -1,
+                })
+        for off_risk in (
+            "pc_grp_list_index",
+            "url_is_list_path",
+            "is_short_lt300",
+            "url_is_transact_path",
+            "url_is_routine_path",
+        ):
+            if off_risk in T:
+                terms.append({
+                    "name": f"official_x_{off_risk}",
+                    "layer": "交互",
+                    "kind": "inter2d_ramps",
+                    "x": "is_ow_or_adc",
+                    "y": off_risk,
+                    "x_knots": [0.0, 1.0],
+                    "mono": -1,
+                })
+
+    return terms
+
+
 def build_fast_spec(
     T: Dict[str, np.ndarray],
     mode: str = "ga2m_strict",
@@ -949,4 +1099,214 @@ def fit_legacy_refit(
         "constants_table": consts_table,
         "fitted_vector": [float(x) for x in best_v],
         "use_double_div_spr": use_dbl,
+    }
+
+
+# ================================================================ 5. 受控现网乘法升级版（legacy_refit_v2：护高端边界 + 头部提权 + 3项纯降权 + 支持五档联合）
+
+LEGACY_V2_NAMES: List[str] = (
+    ["w_dr", "w_ow", "floor_pc20"]
+    + [f"pc_factor_{b}" for b, _ in LEGACY_CHAIN]
+    + [
+        "len_lt300", "len_300_500", "adc_eq2_add", "adc_eq3_extra",
+        "extra_pc_neg_factor", "ugc_or_list_url_factor", "transact_url_factor",
+    ]
+)
+LEGACY_V2_ONLINE = np.array(
+    [12.0, 4.0, 60.0] + [f for _, f in LEGACY_CHAIN] + [0.8, 0.9, 10.0, 5.0, 1.0, 1.0, 1.0],
+    dtype=float,
+)
+# 严格护高端边界：w_ow <= 12、adc 合理有界、所有页面与字数系数严格 <= 1.0（只降权不倒加分）
+LEGACY_V2_LOWER = np.array(
+    [0.0, 2.0, 25.0] + [0.30] * 13 + [0.45, 0.65, 4.0, 0.0, 0.30, 0.30, 0.30],
+    dtype=float,
+)
+LEGACY_V2_UPPER = np.array(
+    [18.0, 12.0, 65.0] + [1.00] * 13 + [1.00, 1.00, 15.0, 10.0, 1.00, 1.00, 1.00],
+    dtype=float,
+)
+
+
+def prepare_legacy_v2_arrays(
+    T: Dict[str, np.ndarray],
+    urls: Sequence[str],
+    use_double_div_spr: bool = True,
+) -> Dict[str, np.ndarray]:
+    F = prepare_legacy_arrays(T, urls, use_double_div_spr=use_double_div_spr)
+    pc = T["__raw_pc__"].astype(np.int64)
+    # 现网已有但老公式闲置的高价值负面 pc 位：bit43 影子索引 / bit37 商品列表 / bit39,41 风控过滤
+    extra_pc_neg = (
+        (((pc >> 43) & 1) == 1)
+        | (((pc >> 37) & 1) == 1)
+        | (((pc >> 39) & 1) == 1)
+        | (((pc >> 41) & 1) == 1)
+    )
+    # 明显列表/索引页（即使 adc>=2 也不再绝对豁免）
+    severe_list = (((pc >> 10) & 1) == 1) | (((pc >> 24) & 1) == 1) | extra_pc_neg
+    ugc_or_list_url = (T["url_is_ugc_sub"] > 0.5) | (T["url_is_list_path"] > 0.5)
+    transact_url = T["url_is_transact_path"] > 0.5
+    F.update({
+        "extra_pc_neg": extra_pc_neg,
+        "severe_list": severe_list,
+        "ugc_or_list_url": ugc_or_list_url,
+        "transact_url": transact_url,
+    })
+    return F
+
+
+def score_legacy_v2_formula(F: Dict[str, np.ndarray], v: np.ndarray) -> np.ndarray:
+    fac = v[3:16]
+    s = 60.0 * F["spr_sr"] + v[0] * F["dr"] + v[1] * F["ow"]
+    page = np.where(F["cat"] >= 0, fac[np.maximum(F["cat"], 0)], 1.0)
+    adj = np.where(F["is20"], np.maximum(s, v[2]), s * page)
+    # adc<2 走完整老 pc 链；adc>=2 仅放开对明显列表/索引页的降权（破除水页免死金牌）
+    s = np.where(F["adc"] < 2, adj, np.where(F["severe_list"], s * np.minimum(page, v[20]), s))
+    # 3 项纯降权乘法补丁（<= 1.0，对正常权威正文页恒乘 1.0 零伤害）
+    s = s * np.where(F["extra_pc_neg"] & (F["adc"] < 2), v[20], 1.0)
+    s = s * np.where(F["ugc_or_list_url"], v[21], 1.0)
+    s = s * np.where(F["transact_url"], v[22], 1.0)
+    # 字数降权
+    s = s * np.where(F["text_len"] < 300, v[16], np.where(F["text_len"] < 500, v[17], 1.0))
+    # adc 加分（adc=3 = adc_eq2 + extra，保证严格单调）
+    adc2 = v[18]
+    adc3 = v[18] + v[19]
+    return s + np.where(F["adc"] == 2, adc2, 0.0) + np.where(F["adc"] == 3, adc3, 0.0)
+
+
+def fit_legacy_refit_v2(
+    T: Dict[str, np.ndarray],
+    urls: Sequence[str],
+    ia_tr: np.ndarray,
+    ib_tr: np.ndarray,
+    y_tr: np.ndarray,
+    ia_dev: np.ndarray,
+    ib_dev: np.ndarray,
+    y_dev: np.ndarray,
+    w_tr: Optional[np.ndarray] = None,
+    tier_idx: Optional[np.ndarray] = None,
+    tier_y: Optional[np.ndarray] = None,
+    lam_tier: float = 0.0,
+    use_double_div_spr: bool = True,
+    min_cat_pages: int = 30,
+) -> Tuple[np.ndarray, Dict[str, Any]]:
+    """受控现网乘法升级版拟合器（支持头部提权 w_tr 与 Stage 2 五档联合微调）。"""
+    F = prepare_legacy_v2_arrays(T, urls, use_double_div_spr=use_double_div_spr)
+    w_arr = np.ones(len(y_tr), dtype=float) if w_tr is None else np.asarray(w_tr, dtype=float)
+    w_arr = w_arr / max(float(np.mean(w_arr)), 1e-12)
+    has_tier = tier_idx is not None and tier_y is not None and len(tier_idx) > 0 and lam_tier > 0.0
+
+    used_parts = [ia_tr, ib_tr] + ([tier_idx] if has_tier and tier_idx is not None else [])
+    used = np.unique(np.concatenate(used_parts))
+    keep_idx: List[int] = []
+    frozen_names: List[str] = []
+    for j in range(len(LEGACY_V2_ONLINE)):
+        if 3 <= j < 16 and int(np.sum(F["cat"][used] == (j - 3))) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 2 and int(np.sum(F["is20"][used])) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 18 and int(np.sum(F["adc"][used] >= 2)) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 19 and int(np.sum(F["adc"][used] == 3)) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 20 and int(np.sum(F["extra_pc_neg"][used])) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 21 and int(np.sum(F["ugc_or_list_url"][used])) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        if j == 22 and int(np.sum(F["transact_url"][used])) < min_cat_pages:
+            frozen_names.append(LEGACY_V2_NAMES[j])
+            continue
+        keep_idx.append(j)
+    free = np.array(keep_idx, dtype=int)
+
+    y_tr_04 = (y_tr + 2).astype(int)
+    idx_ar = np.arange(len(y_tr_04))
+
+    def fit_one(tau: float, link: str) -> Tuple[np.ndarray, bool, int]:
+        n_extra = 3 + (5 if has_tier else 0)
+        x0_tail = [0.0, -0.8, -0.4] + ([0.0, 2.0, 0.0, 0.0, 0.0] if has_tier else [])
+        x0 = np.concatenate([LEGACY_V2_ONLINE[free], x0_tail])
+        bnds = list(zip(LEGACY_V2_LOWER[free], LEGACY_V2_UPPER[free])) + [(-5.0, 5.0), (-5.0, 4.0), (-5.0, 4.0)]
+        if has_tier:
+            bnds += [(-4.0, 4.0), (-30.0, 30.0), (-5.0, 4.0), (-5.0, 4.0), (-5.0, 4.0)]
+
+        def loss_fn(x: np.ndarray) -> float:
+            v = LEGACY_V2_ONLINE.copy()
+            v[free] = x[: free.size]
+            kappa = math.exp(float(x[free.size]))
+            d1 = math.exp(float(x[free.size + 1]))
+            d2 = d1 + math.exp(float(x[free.size + 2]))
+            sc = score_legacy_v2_formula(F, v)
+            z = np.log(np.maximum(sc, 1e-4)) if link == "log" else (sc / 15.0)
+            dz = kappa * (z[ia_tr] - z[ib_tr])
+            cuts = np.array([-d2, -d1, d1, d2])
+            cum = expit(dz[:, None] - cuts[None, :])
+            cum = np.column_stack([np.ones(dz.size), cum, np.zeros(dz.size)])
+            p = cum[idx_ar, y_tr_04] - cum[idx_ar, y_tr_04 + 1]
+            out = float(-np.average(np.log(np.clip(p, 1e-12, None)), weights=w_arr))
+            if has_tier and tier_idx is not None and tier_y is not None:
+                kt = math.exp(float(x[free.size + 3]))
+                c1 = float(x[free.size + 4])
+                c2 = c1 + math.exp(float(x[free.size + 5]))
+                c3 = c2 + math.exp(float(x[free.size + 6]))
+                c4 = c3 + math.exp(float(x[free.size + 7]))
+                tcuts = np.array([c1, c2, c3, c4])
+                tcum = expit(kt * z[tier_idx, None] - tcuts[None, :])
+                tcum = np.column_stack([np.ones(len(tier_idx)), tcum, np.zeros(len(tier_idx))])
+                tp = tcum[np.arange(len(tier_idx)), tier_y] - tcum[np.arange(len(tier_idx)), tier_y + 1]
+                out += float(lam_tier) * float(-np.mean(np.log(np.clip(tp, 1e-12, None))))
+            if math.isfinite(tau):
+                scale_ref = np.maximum(LEGACY_V2_ONLINE[free], 1.0)
+                out += 0.05 * float(np.mean(((v[free] - LEGACY_V2_ONLINE[free]) / (tau * scale_ref)) ** 2))
+            return out
+
+        res = minimize(loss_fn, x0, method="L-BFGS-B", bounds=bnds, options={"maxiter": 600})
+        v_fit = LEGACY_V2_ONLINE.copy()
+        v_fit[free] = res.x[: free.size]
+        return v_fit, bool(res.success), int(res.nit)
+
+    grid_results: List[Dict[str, Any]] = []
+    best_v = LEGACY_V2_ONLINE.copy()
+    best_dev_acc = -1.0
+    best_cfg: Dict[str, Any] = {}
+    keep_dev = y_dev != 0
+
+    for link in ("log", "raw"):
+        for tau in (0.5, 1.0, 2.0):
+            v_cand, ok, nit = fit_one(tau, link)
+            s_cand = score_legacy_v2_formula(F, v_cand)
+            d_dv = s_cand[ia_dev] - s_cand[ib_dev]
+            dv_acc = float(np.mean(np.where(d_dv[keep_dev] == 0, 0.5, (d_dv[keep_dev] > 0) == (y_dev[keep_dev] > 0))))
+            row = {
+                "link": link, "tau": tau, "converged": ok, "iters": nit,
+                "dev_dir_acc": round(dv_acc, 4),
+            }
+            grid_results.append(row)
+            if dv_acc > best_dev_acc:
+                best_dev_acc = dv_acc
+                best_v = v_cand
+                best_cfg = row
+
+    consts_table = [
+        {
+            "name": LEGACY_V2_NAMES[j],
+            "online": round(float(LEGACY_V2_ONLINE[j]), 4),
+            "fitted": round(float(best_v[j]), 4),
+            "bounds": [float(LEGACY_V2_LOWER[j]), float(LEGACY_V2_UPPER[j])],
+            "frozen": LEGACY_V2_NAMES[j] in frozen_names,
+        }
+        for j in range(len(LEGACY_V2_ONLINE))
+    ]
+    return score_legacy_v2_formula(F, best_v), {
+        "selected": best_cfg,
+        "grid_history": grid_results,
+        "frozen_constants": frozen_names,
+        "constants_table": consts_table,
+        "fitted_vector": [float(x) for x in best_v],
+        "use_double_div_spr": use_double_div_spr,
     }

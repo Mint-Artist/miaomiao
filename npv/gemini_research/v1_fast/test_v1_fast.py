@@ -13,11 +13,13 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from models import (
+    build_clean_head_spec,
     compute_safe_column_scales,
     ordinal_pairwise_nll_and_grad,
     ordinal_tier_nll_and_grad,
 )
 from run_carbon06 import run_carbon06
+from run_carbon07 import run_carbon07
 from tier_pack import extract_clean_json, host_split, make_blind_review_html, prepare_pack
 
 
@@ -268,6 +270,60 @@ class TestCarbon06FastSuite(unittest.TestCase):
             self.assertIn("v1_ga2m_fix__定级乙(按档位占比)", sum_s2["stage2_true_tier_eval"])
             self.assertEqual(sum_s2["tier_label_audit"]["repeat_consistency"]["exact_match_rate"], 1.0)
             self.assertTrue(os.path.exists(os.path.join(out_s2, "url_intervals_tier.tsv")))
+
+            # Carbon-07 头部回正减法 + 强强对提权全链路测试（Stage 1 & Stage 2）
+            out_c7_s1 = os.path.join(tmp, "out_c7_s1")
+            sum_c7_s1 = run_carbon07(
+                pairs_path=pairs_path, labels_path=labels_path,
+                snapshot_path=snap_path, population_path=pool_path,
+                out_dir=out_c7_s1, min_col_support=15,
+            )
+            self.assertTrue(sum_c7_s1["test_locked"])
+            self.assertIn("legacy_refit_v2", sum_c7_s1["dev_eval"])
+            self.assertIn("v1_ga2m_clean_hw", sum_c7_s1["dev_eval"])
+            self.assertIn("v1_ga2m_clean_eq", sum_c7_s1["dev_eval"])
+            self.assertIn("top20_highest_dev_pages", sum_c7_s1["head_diagnostics"]["legacy_refit_v2"])
+            self.assertIn("top20_highest_dev_pages", sum_c7_s1["head_diagnostics"]["v1_ga2m_clean_hw"])
+            # 确认 legacy_refit_v2 严格守住护高端上下界（w_ow <= 12, 所有页面与字数系数 <= 1.0）
+            c_map = {r["name"]: r["fitted"] for r in sum_c7_s1["legacy_refit_v2_audit"]["constants_table"]}
+            self.assertLessEqual(c_map["w_ow"], 12.0 + 1e-6)
+            self.assertGreaterEqual(c_map["w_ow"], 2.0 - 1e-6)
+            self.assertLessEqual(c_map["len_lt300"], 1.0 + 1e-6)
+            self.assertGreaterEqual(c_map["len_lt300"], 0.45 - 1e-6)
+            self.assertLessEqual(c_map["extra_pc_neg_factor"], 1.0 + 1e-6)
+            self.assertTrue(os.path.exists(os.path.join(out_c7_s1, "legacy_refit_v2_constants.tsv")))
+            self.assertTrue(os.path.exists(os.path.join(out_c7_s1, "formula_v1_ga2m_clean_hw.java.txt")))
+            self.assertTrue(os.path.exists(os.path.join(out_c7_s1, "carbon07_auto_report.md")))
+
+            # 验证干净版特征规格严禁含 url_path_depth / url_is_edu / url_is_gov / title 规则 / 正向文档交互
+            dummy_T = {
+                "ow": np.array([0.0, 1.0]), "adc_ge2": np.array([0.0, 1.0]),
+                "pc_grp_list_index": np.array([0.0, 1.0]), "pc_grp_low_util": np.array([0.0, 1.0]),
+                "url_is_list_path": np.array([0.0, 1.0]), "url_is_ugc_sub": np.array([0.0, 1.0]),
+                "is_short_lt300": np.array([0.0, 1.0]), "url_is_transact_path": np.array([0.0, 1.0]),
+                "url_is_routine_path": np.array([0.0, 1.0]),
+            }
+            c7_names = {t["name"] for t in build_clean_head_spec(dummy_T, mode="ga2m_clean", active_pc_bits=[])}
+            for forbidden in (
+                "url_path_depth_norm", "url_is_gov", "url_is_edu",
+                "rule_formal", "rule_transact", "rule_routine",
+                "url_is_pdf_or_doc", "url_is_disclosure_path",
+                "sr_x_pc_grp_doc_encyc", "auth_x_url_is_pdf_or_doc", "auth_x_url_is_disclosure_path",
+            ):
+                self.assertNotIn(forbidden, c7_names)
+
+            out_c7_s2 = os.path.join(tmp, "out_c7_s2")
+            sum_c7_s2 = run_carbon07(
+                pairs_path=pairs_path, labels_path=labels_path,
+                snapshot_path=snap_path, population_path=pool_path,
+                tiers_path=tier_labels_path,
+                empty_pop_path=os.path.join(pack_dir, "pop_empty_lt50.jsonl"),
+                out_dir=out_c7_s2, min_col_support=15,
+            )
+            self.assertIn("legacy_refit_v2_joint", sum_c7_s2["dev_eval"])
+            self.assertIn("v1_ga2m_clean_joint", sum_c7_s2["dev_eval"])
+            self.assertTrue(os.path.exists(os.path.join(out_c7_s2, "legacy_refit_v2_joint_constants.tsv")))
+            self.assertTrue(os.path.exists(os.path.join(out_c7_s2, "formula_v1_ga2m_clean_joint.java.txt")))
 
 
 if __name__ == "__main__":
