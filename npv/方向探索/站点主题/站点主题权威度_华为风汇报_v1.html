@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>站点主题权威度：业界演进、方案复盘与 2.0 落地规划</title>
+<style>
+  :root {
+    --brand: #C00000;
+    --brand-soft: #FDF2F2;
+    --ink: #1D1D1A;
+    --muted: #666666;
+    --line: #AEB8C0;
+    --line-light: #DCE2E7;
+    --panel: #F2F4F6;
+    --blue: #366D99;
+    --blue-pale: #E4F0F9;
+    --green: #3E7E68;
+    --green-pale: #E8F3EC;
+    --amber: #A67520;
+    --amber-pale: #FFF2D6;
+    --purple: #78619E;
+    --purple-pale: #EEE8F6;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink);
+    background: #2C2F33;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 演示器外壳 ===== */
+  .toolbar {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(29, 29, 26, 0.92);
+    color: #FFFFFF;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12.5px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    user-select: none;
+  }
+  .toolbar button {
+    background: transparent;
+    color: #FFFFFF;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .toolbar button:hover { background: var(--brand); border-color: var(--brand); }
+  .toolbar button.active { background: var(--brand); border-color: var(--brand); }
+  .toolbar .sep { width: 1px; height: 14px; background: rgba(255,255,255,0.22); }
+  .toolbar .counter { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  .notes-drawer {
+    position: fixed;
+    bottom: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(860px, 92vw);
+    background: rgba(24, 26, 29, 0.96);
+    color: #EAECEF;
+    border: 1px solid rgba(192, 0, 0, 0.65);
+    border-left: 4px solid var(--brand);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    z-index: 998;
+    display: none;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .notes-drawer.show { display: block; }
+  .notes-drawer strong { color: #FF6B6B; margin-right: 6px; }
+
+  /* 单页全屏演示模式（默认） vs 网格总览模式 */
+  .deck {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .deck.overview {
+    height: auto;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 24px;
+    padding: 28px 28px 80px;
+    overflow: auto;
+    align-items: start;
+  }
+  .slide-shell {
+    display: none;
+    position: relative;
+  }
+  .slide-shell.active {
+    display: block;
+  }
+  .deck.overview .slide-shell {
+    display: block;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .deck.overview .slide-shell:hover,
+  .deck.overview .slide-shell.active {
+    border-color: var(--brand);
+  }
+
+  /* ===== 严格 1280×720 华为风画布 ===== */
+  .slide {
+    width: 1280px;
+    height: 720px;
+    background: #FFFFFF;
+    color: var(--ink);
+    position: relative;
+    overflow: hidden;
+    padding: 28px 40px 42px;
+    transform-origin: top left;
+  }
+  .slide h1 {
+    margin: 0;
+    font-size: 29px;
+    line-height: 1.28;
+    color: var(--brand);
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .slide .eyebrow {
+    position: absolute;
+    right: 40px;
+    top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .head-rule {
+    height: 2px;
+    background: var(--brand);
+    margin-top: 11px;
+  }
+
+  /* 顶部成对竖排红底摘要条 */
+  .summary {
+    display: flex;
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .pair {
+    display: flex;
+    flex: 1;
+    background: var(--panel);
+    min-height: 76px;
+  }
+  .pair strong {
+    width: 42px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 18px;
+    writing-mode: vertical-rl;
+    letter-spacing: 4px;
+    padding: 6px;
+  }
+  .pair.dark strong { background: #374151; }
+  .pair p {
+    font-size: 16.5px;
+    line-height: 1.46;
+    margin: 9px 14px;
+    align-self: center;
+  }
+
+  /* 顶部通栏“分析结论 / 核心铁律” */
+  .conclusion {
+    display: flex;
+    align-items: stretch;
+    margin-top: 14px;
+    min-height: 64px;
+    background: var(--panel);
+  }
+  .conclusion .lbl {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 112px;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 6px;
+  }
+  .conclusion.gray .lbl { background: #4B5563; }
+  .conclusion p {
+    align-self: center;
+    margin: 0;
+    padding: 8px 16px;
+    font-size: 16.8px;
+    line-height: 1.46;
+    font-weight: 500;
+  }
+
+  /* 主体网格 */
+  .body-grid {
+    display: grid;
+    gap: 20px;
+    margin-top: 22px;
+    height: 472px;
+    min-height: 0;
+  }
+  .body-grid.tall { height: 486px; }
+  .body-grid.full { height: 556px; margin-top: 20px; }
+  .body-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .body-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .body-grid.major-left { grid-template-columns: 1.45fr 1fr; }
+  .body-grid.major-left-wide { grid-template-columns: 1.85fr 1fr; }
+  .body-grid.major-right { grid-template-columns: 1fr 1.35fr; }
+  .body-grid.quad { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px 20px; }
+
+  /* 标志性细灰围栏 + 骑线白底标题 */
+  .frame {
+    position: relative;
+    border: 1px solid var(--line);
+    padding: 22px 16px 12px;
+    background: #FFFFFF;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .frame.accent { border-color: var(--brand); }
+  .frame.soft { background: #FAFBFD; }
+  .frame h2 {
+    position: absolute;
+    top: -14px;
+    left: 16px;
+    background: #FFFFFF;
+    padding: 0 9px;
+    margin: 0;
+    font-size: 18.5px;
+    line-height: 26px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .frame.accent h2 { color: var(--brand); }
+  .frame.soft h2 { background: #FFFFFF; }
+  .frame h3 {
+    font-size: 16.5px;
+    margin: 8px 0 4px;
+    color: var(--brand);
+    font-weight: 700;
+  }
+  .frame p {
+    font-size: 15.8px;
+    line-height: 1.5;
+    margin: 5px 0;
+  }
+  .frame ul {
+    padding-left: 20px;
+    margin: 4px 0;
+    font-size: 15.5px;
+    line-height: 1.54;
+  }
+  .frame li { margin-bottom: 7px; }
+  .frame .note { color: var(--muted); font-size: 13.8px; line-height: 1.45; margin-top: auto; padding-top: 6px; }
+  .finding {
+    border-left: 3px solid var(--brand);
+    background: var(--brand-soft);
+    padding: 8px 12px;
+    font-size: 15.5px;
+    line-height: 1.46;
+    margin: 2px 0 12px;
+  }
+
+  /* 表格：灰表头、白表体、1px 细线 */
+  table.hw {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.8px;
+    table-layout: fixed;
+  }
+  table.hw th, table.hw td {
+    border: 1px solid var(--line);
+    padding: 8px 9px;
+    text-align: left;
+    line-height: 1.42;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  table.hw th {
+    background: var(--panel);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  table.hw.dense { font-size: 13.5px; }
+  table.hw.dense th, table.hw.dense td { padding: 5.5px 8px; line-height: 1.36; }
+  .hl { color: var(--brand); font-weight: 700; }
+  .hl-blue { color: var(--blue); font-weight: 700; }
+  .hl-green { color: var(--green); font-weight: 700; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+  .tag.red { background: var(--brand); color: #FFF; }
+  .tag.blue { background: var(--blue-pale); color: var(--blue); border: 1px solid var(--blue); }
+  .tag.green { background: var(--green-pale); color: var(--green); border: 1px solid var(--green); }
+  .tag.amber { background: var(--amber-pale); color: var(--amber); border: 1px solid var(--amber); }
+  .tag.gray { background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+
+  /* 指标大字卡片 */
+  .case-box {
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    padding: 12px 14px;
+    background: #FFFFFF;
+    margin-bottom: 12px;
+  }
+  .case-box.secondary { border-left-color: #374151; margin-bottom: 0; }
+  .case-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .case-title { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+  .case-score { font-size: 28px; font-weight: 800; color: var(--brand); line-height: 1; }
+  .case-score small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+  .case-meta { font-size: 13.5px; color: var(--muted); margin-bottom: 6px; font-family: Consolas, Menlo, monospace; }
+  .case-body { font-size: 14.8px; line-height: 1.48; }
+
+  /* 公式与代码条 */
+  .formula-box {
+    background: var(--panel);
+    border-left: 3px solid var(--brand);
+    padding: 7px 11px;
+    font-family: Consolas, 'SFMono-Regular', Menlo, monospace;
+    font-size: 13.5px;
+    color: var(--ink);
+    margin: 5px 0 8px;
+    line-height: 1.45;
+  }
+  .schema-bar {
+    background: #1D1D1A;
+    color: #F3F4F6;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 13.2px;
+    padding: 8px 14px;
+    margin-top: 10px;
+    border-left: 4px solid var(--brand);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .schema-bar span { color: #FF7B7B; font-weight: 700; }
+
+  /* 封面专属样式 */
+  .slide.cover {
+    padding: 0;
+    background: #FFFFFF;
+  }
+  .cover-top-strip {
+    height: 10px;
+    background: var(--brand);
+    width: 100%;
+  }
+  .cover-main {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    height: calc(720px - 10px - 62px);
+    padding: 58px 56px 36px;
+    gap: 36px;
+    align-items: center;
+  }
+  .cover-kicker {
+    display: inline-block;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 4px 12px;
+    letter-spacing: 1px;
+    margin-bottom: 22px;
+  }
+  .cover-title {
+    font-size: 46px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.2;
+    margin: 0 0 18px;
+  }
+  .cover-title span { color: var(--brand); }
+  .cover-sub {
+    font-size: 20px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: 0 0 34px;
+  }
+  .cover-agenda {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    border-top: 1.5px solid var(--ink);
+    padding-top: 18px;
+  }
+  .cover-agenda div {
+    font-size: 15px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cover-agenda b { color: var(--brand); font-family: Consolas, monospace; font-size: 16px; }
+  .cover-visual {
+    border: 1px solid var(--line);
+    background: #FAFBFD;
+    padding: 18px;
+    height: 410px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .cover-footer {
+    height: 62px;
+    background: var(--panel);
+    border-top: 1px solid var(--line-light);
+    padding: 0 56px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .cover-footer strong { color: var(--ink); }
+
+  /* 漏斗 / 层级防线 */
+  .defense-step {
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    background: #FFFFFF;
+  }
+  .defense-step.l2 { border-left-color: var(--blue); }
+  .defense-step.l3 { border-left-color: var(--ink); background: #FAFBFD; margin-bottom: 0; }
+  .defense-step .st-head {
+    font-size: 15.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .defense-step p { font-size: 14.2px; margin: 0; line-height: 1.44; }
+
+  /* 路线图三阶段 */
+  .phase-card {
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--brand);
+    padding: 14px 15px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+  }
+  .phase-card.p2 { border-top-color: var(--blue); }
+  .phase-card.p3 { border-top-color: var(--green); }
+  .phase-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--line-light);
+  }
+  .phase-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .phase-time { font-size: 13.5px; font-weight: 700; color: var(--brand); }
+  .phase-card.p2 .phase-time { color: var(--blue); }
+  .phase-card.p3 .phase-time { color: var(--green); }
+  .gate-bar {
+    margin-top: 14px;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand);
+    border-left: 5px solid var(--brand);
+    padding: 10px 15px;
+    font-size: 15.2px;
+    line-height: 1.45;
+  }
+
+  /* 决策卡片 */
+  .decision-item {
+    border: 1px solid var(--brand);
+    background: #FFFFFF;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .decision-item:last-child { margin-bottom: 0; }
+  .decision-item .d-num {
+    display: inline-block;
+    background: var(--brand);
+    color: #FFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    margin-bottom: 6px;
+  }
+  .decision-item h4 { margin: 0 0 5px; font-size: 16.5px; color: var(--ink); }
+  .decision-item p { margin: 0; font-size: 14.5px; color: #333; line-height: 1.48; }
+
+  /* 统一页脚 */
+  .slide footer {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    bottom: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid #EAECEF;
+    padding-top: 5px;
+  }
+  .slide footer .pg { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* 打印导出 PDF */
+  @media print {
+    html, body { background: #FFFFFF !important; }
+    .toolbar, .notes-drawer { display: none !important; }
+    .deck, .deck.overview {
+      display: block !important;
+      width: auto !important;
+      height: auto !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .slide-shell {
+      display: block !important;
+      width: 1280px !important;
+      height: 720px !important;
+      border: none !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .slide-shell:last-child { page-break-after: auto; break-after: auto; }
+    .slide { transform: none !important; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ==================== P1 封面 ==================== -->
+  <div class="slide-shell active" data-notes="开场 30 秒交代今天汇报的主题和定位：这是一次结合现网跨界高分痛点、业界演进调研、以及我们 10 万站真实实验复盘的 2.0 架构落地规划汇报。">
+    <section class="slide cover">
+      <div class="cover-top-strip"></div>
+      <div class="cover-main">
+        <div>
+          <div class="cover-kicker">技术方向与架构评审 · 站点主题 2.0</div>
+          <h1 class="cover-title">站点主题权威度：<br><span>业界演进、方案复盘</span><br>与 2.0 落地规划</h1>
+          <p class="cover-sub">从“全局单一站点分”升级为“站点分块 × 主题聚集度 × 离题偏离度”的统一画像底座</p>
+          <div class="cover-agenda">
+            <div><b>01</b> 现网痛点与业界三代演进</div>
+            <div><b>02</b> Google 大规模工程链路拆解</div>
+            <div><b>03</b> 10 万站 1.0 实验复盘与 2.0 架构</div>
+            <div><b>04</b> 四大落地场景与 MVP 验证计划</div>
+          </div>
+        </div>
+        <div class="cover-visual">
+          <div style="font-size:13px;font-weight:700;color:#666666;letter-spacing:0.6px;">SITE TOPICAL AUTHORITY · GEOMETRY VIEW</div>
+          <svg viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:260px;">
+            <!-- Left cluster: Vertical Authority Site -->
+            <circle cx="122" cy="148" r="78" fill="#FDF2F2" stroke="#C00000" stroke-width="1.6" stroke-dasharray="5,4"/>
+            <circle cx="122" cy="148" r="7" fill="#C00000"/>
+            <circle cx="96" cy="128" r="4.5" fill="#1D1D1A"/>
+            <circle cx="144" cy="132" r="4.5" fill="#1D1D1A"/>
+            <circle cx="110" cy="172" r="4.5" fill="#1D1D1A"/>
+            <circle cx="138" cy="166" r="4.5" fill="#1D1D1A"/>
+            <circle cx="126" cy="116" r="4.5" fill="#1D1D1A"/>
+            <text x="122" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#C00000">Vertical Site (High Focus)</text>
+            <text x="122" y="246" text-anchor="middle" font-size="12" fill="#666666">Small siteRadius Rₛ</text>
+
+            <!-- Outlier page -->
+            <line x1="122" y1="148" x2="296" y2="86" stroke="#C00000" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <circle cx="296" cy="86" r="7" fill="#FFFFFF" stroke="#C00000" stroke-width="2.5"/>
+            <rect x="242" y="42" width="164" height="32" fill="#FFFFFF" stroke="#C00000" stroke-width="1.2"/>
+            <text x="324" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#C00000">Cross-Topic Outlier (zᵢ ≫ 1)</text>
+
+            <!-- General Portal -->
+            <circle cx="310" cy="196" r="68" fill="#E4F0F9" stroke="#366D99" stroke-width="1.4" stroke-dasharray="5,4"/>
+            <circle cx="310" cy="196" r="5.5" fill="#366D99"/>
+            <circle cx="274" cy="176" r="4" fill="#666666"/>
+            <circle cx="348" cy="172" r="4" fill="#666666"/>
+            <circle cx="282" cy="228" r="4" fill="#666666"/>
+            <circle cx="344" cy="222" r="4" fill="#666666"/>
+            <text x="310" y="282" text-anchor="middle" font-size="12" font-weight="700" fill="#366D99">General Portal (Large Rₛ, Safe)</text>
+          </svg>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#666666;border-top:1px solid #DCE2E7;padding-top:8px;">
+            <span>Core Tokens: <b style="color:#C00000">siteChunk · Focus · Radius</b></span>
+            <span>CPU-Only Upgrade</span>
+          </div>
+        </div>
+      </div>
+      <div class="cover-footer">
+        <div><strong>搜索引擎网页权威度专项</strong> ｜ 方向探索与立项汇报</div>
+        <div>2026 年 12 月 ｜ 共 13 页</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== P2 执行摘要 ==================== -->
+  <div class="slide-shell" data-notes="用 1 分钟先把全篇 4 个核心结论抛给领导：为什么现在做、业界怎么做、我们 1.0→2.0 改什么、下一步怎么低成本验证。">
+    <section class="slide">
+      <div class="eyebrow">站点主题权威度 2.0 专项汇报</div>
+      <h1>执行摘要：一页看懂本次汇报的四个核心结论</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion">
+        <div class="lbl">核心结论</div>
+        <p>站点主题权威非但没有被大模型取代，反而在 AI 垃圾内容泛滥时代成为最难伪造的防线；我们可<span class="hl">复用全库已有 mdc 资产</span>，以不到 Google 10% 的算力升级为 2.0 工业底座，一套画像同时赋能静态页分、在线精排与 AI 搜索。</p>
+      </div>
+
+      <div class="body-grid quad">
+        <div class="frame accent">
+          <h2>01 为什么必须做（痛点 × 趋势）</h2>
+          <ul>
+            <li><strong>现网失真</strong>：全局站点分无法约束专业边界，导致北京党员教育网养生页拿 <span class="hl">991 分</span>、财富号软文拿 <span class="hl">707 分</span>。</li>
+            <li><strong>时代变化</strong>：大模型让单页高质量文本极易批量伪造，唯有“站点长期主题专注度与机构资质”难以速成。</li>
+            <li><strong>AI 搜索倒逼</strong>：纯向量检索只懂“像不像”，缺来源主题权威门控会直接放大 RAG 幻觉。</li>
+          </ul>
+        </div>
+
+        <div class="frame">
+          <h2>02 业界现状（三代升级完成）</h2>
+          <ul>
+            <li>老式“手工分类树 + 偏置 PageRank”已演进为 <strong>Google 向量几何 + 站点分块</strong>（<code>siteChunk</code> / <code>siteFocusScore</code> / <code>siteRadius</code>）。</li>
+            <li>Naver 也已从 C-Rank/D.I.A.+ 升级到 <strong>AuthGR（ACL 2026）</strong>多模态站点权威评级 + 生成式检索。</li>
+            <li>共识明确：权威不是全局标量，而是 <span class="hl">(站点分块, 主题)</span> 的函数，且必须与单页内容质量双轨互验。</li>
+          </ul>
+        </div>
+
+        <div class="frame">
+          <h2>03 过往复盘（10 万站 1.0 → 2.0）</h2>
+          <ul>
+            <li>已完成 <strong>10 万站点 1.0 实验</strong>，沉淀了全库页面 <code>mdc</code> 标签，验证了抽样与向量方向。</li>
+            <li>实测暴露三大短板：<span class="hl">无权词表丢占比</span>、DBSCAN 在高维向量调参失真、边缘栏目混入主标签且未反哺静态页分。</li>
+            <li>2.0 改用<strong>词表一次编码 + IDF 加权 + 零超参球面聚焦度 + 带权多簇</strong>，去掉逐站 LLM 与 DBSCAN。</li>
+          </ul>
+        </div>
+
+        <div class="frame">
+          <h2>04 落地路线（低成本快跑）</h2>
+          <ul>
+            <li><strong>Phase 1（1–2 周）</strong>：在现有百万级样本池纯 CPU 跑通 2.0 MVP，完成 30 站盲审与 NPV 2 万对离线消融。</li>
+            <li><strong>Phase 2（2–4 周）</strong>：固化 T+7 慢轨 KV 表 + 建库快轨离题度，优先上线静态 NPV 拦截跨界高分。</li>
+            <li><strong>Phase 3（复用）</strong>：同一张 GB 级 KV 表直接开放给在线精排、AI 搜索引用选源与寄生目录巡检。</li>
+          </ul>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">02 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P3 现网痛点与时代背景 ==================== -->
+  <div class="slide-shell" data-notes="两个现网 Case 领导最有体感：991 分和 707 分一眼就能看出不合理；顺势带出 2025-2026 年 AI Slop 泛滥背景，说明为什么今天做站点主题比五年前更迫切。">
+    <section class="slide">
+      <div class="eyebrow">01 痛点与背景</div>
+      <h1>为什么必须做站点主题：现网两类失真与 AI 时代新挑战</h1>
+      <div class="head-rule"></div>
+
+      <div class="summary">
+        <div class="pair">
+          <strong>现状</strong>
+          <p>现网静态分以全局站点特征（sr / ow / adc）为主，缺乏“页面主题是否契合站点主业”与“第三方版块隔离”约束。</p>
+        </div>
+        <div class="pair dark">
+          <strong>趋势</strong>
+          <p>2025–2026 年 AI 批量生成内容泛滥，单页文本伪造成本趋近于零，<span class="hl">站点长期主题专注度</span>成为核心护城河。</p>
+        </div>
+      </div>
+
+      <div class="body-grid major-left">
+        <div class="frame">
+          <h2>现网两类典型高分失真 Case（已核实）</h2>
+          <div class="case-box">
+            <div class="case-head">
+              <div class="case-title"><span class="tag red">Case 1</span> 权威站跨界发非本行内容：北京党员教育网</div>
+              <div class="case-score">991<small>/ 1000（前 0.02%）</small></div>
+            </div>
+            <div class="case-meta">www.bjcc.gov.cn/article/600106708.html ｜ 栏目：远教服务 &gt; 生活指南 ｜ 2021-07</div>
+            <div class="case-body">
+              <strong>标题</strong>：《枸杞泡茶对肝有好处吗？肝脏排毒可吃这些水果》（标注转载自“家庭医生在线”）。<br>
+              <strong>失真根因</strong>：sr 接近满值 + 命中 <code>.gov.cn</code> 拿满 ow + <code>adc=3</code> 加 15 分且<span class="hl">跳过页面类别与发布时间衰减</span>；公式完全不看主题是否偏离站点主业、也不看是否转载。
+            </div>
+          </div>
+
+          <div class="case-box secondary">
+            <div class="case-head">
+              <div class="case-title"><span class="tag gray">Case 2</span> 主站权威向第三方版块外溢：东方财富·财富号</div>
+              <div class="case-score" style="color:#374151">707<small>/ 1000（前 6%）</small></div>
+            </div>
+            <div class="case-meta">caifuhao.eastmoney.com/news/20260924... ｜ 账号：数商云 ｜ 2026-09</div>
+            <div class="case-body">
+              <strong>标题</strong>：《免费试用+上门演示！靠谱的S2B2B系统推荐，体验再买单》（约 2000 字产品推销软文）。<br>
+              <strong>失真根因</strong>：自媒体子域拿到顶级站点分（sr=100），URL 仅因含 news 乘 0.9；<span class="hl">主域与开放自媒体版块未做分块隔离</span>，且企业服务软文与财经主业明显偏离。
+            </div>
+          </div>
+        </div>
+
+        <div class="frame accent">
+          <h2>AI 时代站点主题反而更重要</h2>
+          <div class="finding">
+            权威不是全局标量，而是 <strong>(来源分块, 主题)</strong> 的二维函数。单页文本越易伪造，来源历史专注度越值钱。
+          </div>
+          <ul>
+            <li><strong>防 AI 内容农场（AI Slop）</strong>：新注册域名一天即可用 LLM 生成十万篇结构工整的医疗/金融科普，纯看正文难以分辨真专家与高仿水文。</li>
+            <li><strong>防宿主权威寄生（Parasite SEO）</strong>：2024–2025 年全球搜索重点整治大站出租目录、自媒体蹭主域权重，倒逼评估粒度下沉到子域/目录块。</li>
+            <li><strong>防 RAG 幻觉</strong>：2026 年 AuthorityBench 实测表明，纯向量检索易召回文风流畅的低权威网页，必须注入来源领域权威门控。</li>
+          </ul>
+          <p class="note">边界说明：静态页分解决“页面是否契合站点主业与版块归属”，Query 动态选源留给精排复用同一画像。</p>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">03 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P4 业界演进全景 ==================== -->
+  <div class="slide-shell" data-notes="提醒口径：Google Topic Authority 与站点声誉滥用政策是官方公开声明；siteFocusScore/siteRadius/siteChunk 源自 2024 Content Warehouse 泄露文档，作为底层工程实现印证。">
+    <section class="slide">
+      <div class="eyebrow">01 业界现状</div>
+      <h1>业界演进全景：站点主题没有过时，而是完成了三代升级</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion">
+        <div class="lbl">分析结论</div>
+        <p>早期“手工维护类目树 + 偏置外链”的做法已被淘汰，但核心思想已全面升级为<span class="hl">连续向量几何 + 站点分块隔离 + 大模型语义评估</span>三件套，成为 Google、Naver、Bing、百度等主流引擎的标准底座。</p>
+      </div>
+
+      <div style="margin-top:16px;">
+        <svg viewBox="0 0 1200 72" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:68px;display:block;">
+          <rect x="0" y="8" width="365" height="54" fill="#F2F4F6" stroke="#AEB8C0" stroke-width="1.2"/>
+          <text x="18" y="31" font-size="15" font-weight="700" fill="#1D1D1A">第一代（2002–2015）离散类目 + 外链</text>
+          <text x="18" y="51" font-size="13" fill="#666666">Topic-Sensitive PR / Topical TrustRank / Yandex tIC</text>
+
+          <line x1="365" y1="35" x2="412" y2="35" stroke="#1D1D1A" stroke-width="1.8"/>
+          <polygon points="412,35 402,30 402,40" fill="#1D1D1A"/>
+
+          <rect x="415" y="8" width="365" height="54" fill="#E4F0F9" stroke="#366D99" stroke-width="1.2"/>
+          <text x="433" y="31" font-size="15" font-weight="700" fill="#366D99">第二代（2016–2022）来源与单页双轨</text>
+          <text x="433" y="51" font-size="13" fill="#1D1D1A">Naver C-Rank + D.I.A.+ / 百度领域专注与飓风算法</text>
+
+          <line x1="780" y1="35" x2="827" y2="35" stroke="#C00000" stroke-width="2"/>
+          <polygon points="827,35 817,30 817,40" fill="#C00000"/>
+
+          <rect x="830" y="8" width="370" height="54" fill="#FDF2F2" stroke="#C00000" stroke-width="1.6"/>
+          <text x="848" y="31" font-size="15" font-weight="700" fill="#C00000">第三代（2023–2026）向量几何 + 分块 + AI</text>
+          <text x="848" y="51" font-size="13" fill="#1D1D1A">Google Topic Embeddings &amp; siteChunk / Naver AuthGR</text>
+        </svg>
+      </div>
+
+      <div class="frame" style="margin-top:16px;height:396px;padding-top:20px;">
+        <h2>主流搜索引擎与前沿研究横向对照（标明信息来源级别）</h2>
+        <table class="hw dense">
+          <thead>
+            <tr>
+              <th style="width:17%">体系 / 代表工作</th>
+              <th style="width:13%">评估粒度</th>
+              <th style="width:27%">主题权威核心表征</th>
+              <th style="width:28%">治“大站跨界 / 外溢 / 水页”机制</th>
+              <th style="width:15%">来源级别</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Topic-Sensitive PR / Topical TrustRank</strong></td>
+              <td>页面 / 站点</td>
+              <td>按 16 类人工种子分别跑偏置链接游走，产出 K 维权威向量</td>
+              <td>查询时只取匹配 query 主题的维度；对无外链新站/UGC 覆盖弱</td>
+              <td><span class="tag gray">论文</span> WWW'02/'06</td>
+            </tr>
+            <tr>
+              <td><strong>Naver C-Rank + D.I.A. / D.I.A.+</strong></td>
+              <td><strong>频道/创作者</strong> + 单页</td>
+              <td>C-Rank 评来源主题集中度(Context)+品质+消费链；要求 &gt;50% 聚焦核心主题</td>
+              <td>D.I.A.+ 独立评估单页真实经验与反作弊，压大号水文、扶优质新号</td>
+              <td><span class="tag blue">官方</span> + 行业整理</td>
+            </tr>
+            <tr>
+              <td><strong class="hl">Google Topic Authority + Embeddings</strong></td>
+              <td><strong class="hl">站点分块 (<code>siteChunk</code>)</strong> + 单页</td>
+              <td>官方 3 信号（显著度/原创引用/声誉）；底层 <code>siteEmbedding</code> + <code>siteFocusScore</code></td>
+              <td><span class="hl"><code>siteRadius</code> 抓离题页</span>；<code>siteChunk</code> 与声誉滥用政策隔离寄生/第三方板块</td>
+              <td><span class="tag blue">官方</span> 23/24<br><span class="tag amber">泄露文档</span> 24</td>
+            </tr>
+            <tr>
+              <td><strong>Microsoft Bing 显式主题纯度</strong></td>
+              <td>站点 × 主题</td>
+              <td>由页面关键短语统计站内主题占比 T(s,t)，与站点分融合得 SR(s,t)</td>
+              <td>非本行主题占比极低自动打折；医疗等高敏垂类强看专业机构来源</td>
+              <td><span class="tag green">专利</span> US20210004416<br><span class="tag blue">官方</span></td>
+            </tr>
+            <tr>
+              <td><strong>百度 / Yandex / Naver AuthGR</strong></td>
+              <td>站点 / 子域 / host</td>
+              <td>百度领域专注；Yandex 同主题引用 tIC；<strong>AuthGR（ACL'26）VLM 读首页截图+文本评 375 万 host</strong></td>
+              <td>百度飓风 3.0 罚跨界采集、绿萝按子域封禁软文；AuthGR 用 RL 内化检索</td>
+              <td><span class="tag blue">官方</span><br><span class="tag gray">论文</span> ACL'26</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">04 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P5 Google 大规模工程实现链路 ==================== -->
+  <div class="slide-shell" data-notes="重点强调右侧几何图的直觉：为什么看相对离题倍数 z_i = d_i / R_s 而不是绝对距离 d_i——垂直政务站半径小，跨界页立刻飞出 5 倍半径；综合门户半径大，正常新闻不会被误杀。">
+    <section class="slide">
+      <div class="eyebrow">02 业界标杆拆解</div>
+      <h1>Google 路线：大规模网页库下的 5 阶段工程实现链路</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion">
+        <div class="lbl">分析结论</div>
+        <p>Google 路线能在十亿级网页库落地的核心，是<span class="hl">快慢双轨解耦</span>：慢轨周期重算千万级分块质心与半径（仅 GB 级 KV 表），快轨在建库时用一次 256 维微秒点积实时产出单页离题度。</p>
+      </div>
+
+      <div class="body-grid major-left">
+        <div class="frame">
+          <h2>五阶段端到端分布式流水线（基于泄露数据结构与工业工程还原）</h2>
+          <svg viewBox="0 0 680 418" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">
+            <!-- Stage 1 -->
+            <rect x="12" y="10" width="656" height="62" fill="#F2F4F6" stroke="#AEB8C0" stroke-width="1.2"/>
+            <rect x="12" y="10" width="96" height="62" fill="#1D1D1A"/>
+            <text x="60" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">STAGE 1</text>
+            <text x="60" y="56" text-anchor="middle" font-size="11.5" fill="#DCE2E7">Site Chunking</text>
+            <text x="124" y="34" font-size="14" font-weight="700" fill="#1D1D1A">siteChunk (host / channel) + secondarySiteChunk (subdir / template)</text>
+            <text x="124" y="56" font-size="12.5" fill="#666666">Small chunks trigger fallbackPatternKey to parent host; prevents root-domain spillover</text>
+
+            <!-- Arrow 1->2 -->
+            <line x1="340" y1="72" x2="340" y2="90" stroke="#1D1D1A" stroke-width="1.5"/>
+            <polygon points="340,90 335,82 345,82" fill="#1D1D1A"/>
+
+            <!-- Stage 2 -->
+            <rect x="12" y="92" width="656" height="62" fill="#E4F0F9" stroke="#366D99" stroke-width="1.2"/>
+            <rect x="12" y="92" width="96" height="62" fill="#366D99"/>
+            <text x="60" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">STAGE 2</text>
+            <text x="60" y="138" text-anchor="middle" font-size="11.5" fill="#E4F0F9">Page Encode</text>
+            <text x="122" y="116" font-size="13.5" font-weight="700" fill="#1D1D1A">Lightweight Encoder (Title + First 512 Tokens) → Compressed pageEmbedding</text>
+            <text x="122" y="138" font-size="11.8" fill="#1D1D1A">int8 / PQ quantized to 64–128 bytes + versionId; incremental inference on changed MD5</text>
+
+            <!-- Arrow 2->3 -->
+            <line x1="340" y1="154" x2="340" y2="172" stroke="#C00000" stroke-width="1.6"/>
+            <polygon points="340,172 335,164 345,164" fill="#C00000"/>
+
+            <!-- Stage 3 -->
+            <rect x="12" y="174" width="656" height="72" fill="#FDF2F2" stroke="#C00000" stroke-width="1.6"/>
+            <rect x="12" y="174" width="96" height="72" fill="#C00000"/>
+            <text x="60" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">STAGE 3</text>
+            <text x="60" y="224" text-anchor="middle" font-size="11.5" fill="#FDF2F2">Slow Track</text>
+            <text x="122" y="198" font-size="13.5" font-weight="700" fill="#C00000">Filter Clean Docs + Cap Sample (5k–20k/chunk) → Geometry Aggregation</text>
+            <text x="122" y="219" font-size="11.8" fill="#1D1D1A">Compute siteEmbedding (centroid), siteFocusScore (‖v̄‖₂ + smooth), siteRadius (Rₛ)</text>
+            <text x="122" y="237" font-size="11.5" fill="#666666">Anti-skew Spark/MR job runs T+7 / T+30; writes compact GB-scale Site Topic KV Table</text>
+
+            <!-- Arrow 3->4 -->
+            <line x1="340" y1="246" x2="340" y2="264" stroke="#1D1D1A" stroke-width="1.5"/>
+            <polygon points="340,264 335,256 345,256" fill="#1D1D1A"/>
+
+            <!-- Stage 4 -->
+            <rect x="12" y="266" width="656" height="58" fill="#FFF2D6" stroke="#A67520" stroke-width="1.2"/>
+            <rect x="12" y="266" width="96" height="58" fill="#A67520"/>
+            <text x="60" y="292" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">STAGE 4</text>
+            <text x="60" y="310" text-anchor="middle" font-size="11.5" fill="#FFF2D6">Fast Track</text>
+            <text x="124" y="290" font-size="14" font-weight="700" fill="#1D1D1A">Indexing-Time Lookup + Microsecond Dot Product → PerDocData</text>
+            <text x="124" y="311" font-size="12.5" fill="#1D1D1A">dᵢ = 1 − cos(eᵢ, e_site), zᵢ = dᵢ / (Rₛ + ε); zero site recomputation per new page</text>
+
+            <!-- Arrow 4->5 split -->
+            <polyline points="340,324 340,336 122,336 122,348" fill="none" stroke="#C00000" stroke-width="1.4"/>
+            <polygon points="122,348 117,340 127,340" fill="#C00000"/>
+            <line x1="340" y1="324" x2="340" y2="348" stroke="#1D1D1A" stroke-width="1.4"/>
+            <polygon points="340,348 335,340 345,340" fill="#1D1D1A"/>
+            <polyline points="340,324 340,336 558,336 558,348" fill="none" stroke="#3E7E68" stroke-width="1.4"/>
+            <polygon points="558,348 553,340 563,340" fill="#3E7E68"/>
+
+            <!-- Stage 5: 3 Consumers -->
+            <rect x="12" y="350" width="214" height="56" fill="#FFFFFF" stroke="#C00000" stroke-width="1.5"/>
+            <text x="119" y="373" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C00000">1. Static Prior (NPV)</text>
+            <text x="119" y="393" text-anchor="middle" font-size="11.8" fill="#1D1D1A">Discount cross-topic outliers</text>
+
+            <rect x="233" y="350" width="214" height="56" fill="#FFFFFF" stroke="#AEB8C0" stroke-width="1.3"/>
+            <text x="340" y="373" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D1D1A">2. Abuse Detection</text>
+            <text x="340" y="393" text-anchor="middle" font-size="11.8" fill="#666666">Flag drifting subdirs / parasite</text>
+
+            <rect x="454" y="350" width="214" height="56" fill="#E8F3EC" stroke="#3E7E68" stroke-width="1.3"/>
+            <text x="561" y="373" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3E7E68">3. Online Ranking / RAG</text>
+            <text x="561" y="393" text-anchor="middle" font-size="11.8" fill="#1D1D1A">Match query_vec vs site_vec</text>
+          </svg>
+        </div>
+
+        <div class="frame accent">
+          <h2>几何直觉：为何必须看相对偏离 zᵢ</h2>
+          <svg viewBox="0 0 420 215" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:208px;display:block;margin-bottom:6px;">
+            <!-- Left: Vertical gov site -->
+            <rect x="4" y="6" width="200" height="202" fill="#FAFBFD" stroke="#DCE2E7" stroke-width="1"/>
+            <text x="104" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="#C00000">Vertical Gov Site (bjcc)</text>
+            <circle cx="80" cy="116" r="38" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <circle cx="80" cy="116" r="5" fill="#C00000"/>
+            <circle cx="66" cy="106" r="3.5" fill="#1D1D1A"/>
+            <circle cx="94" cy="108" r="3.5" fill="#1D1D1A"/>
+            <circle cx="74" cy="130" r="3.5" fill="#1D1D1A"/>
+            <circle cx="92" cy="126" r="3.5" fill="#1D1D1A"/>
+            <line x1="80" y1="116" x2="178" y2="72" stroke="#C00000" stroke-width="1.4" stroke-dasharray="3,2"/>
+            <circle cx="178" cy="72" r="5.5" fill="#FFFFFF" stroke="#C00000" stroke-width="2.2"/>
+            <text x="164" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">Health Page</text>
+            <text x="104" y="176" text-anchor="middle" font-size="12" fill="#1D1D1A">Rₛ=0.15, dᵢ=0.75</text>
+            <text x="104" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#C00000">zᵢ = 5.0 → Intercept!</text>
+
+            <!-- Right: Portal -->
+            <rect x="216" y="6" width="200" height="202" fill="#FAFBFD" stroke="#DCE2E7" stroke-width="1"/>
+            <text x="316" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="#366D99">General Portal (News)</text>
+            <circle cx="316" cy="108" r="56" fill="#E4F0F9" stroke="#366D99" stroke-width="1.4" stroke-dasharray="4,3"/>
+            <circle cx="316" cy="108" r="4.5" fill="#366D99"/>
+            <circle cx="284" cy="88" r="3.5" fill="#666666"/>
+            <circle cx="348" cy="84" r="3.5" fill="#666666"/>
+            <circle cx="288" cy="134" r="3.5" fill="#666666"/>
+            <circle cx="352" cy="128" r="3.5" fill="#666666"/>
+            <circle cx="346" cy="102" r="5" fill="#3E7E68"/>
+            <text x="316" y="176" text-anchor="middle" font-size="12" fill="#1D1D1A">Rₛ=0.55, dᵢ=0.52</text>
+            <text x="316" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#3E7E68">zᵢ = 0.95 → Safe Pass</text>
+          </svg>
+
+          <div class="formula-box">
+            siteFocusScore = (n/(n+m))·‖v̄ₛ‖₂ + (m/(n+m))·μ₀<br>
+            zᵢ = (1 − cos(eᵢ, e_site)) / (Rₛ + ε)
+          </div>
+          <ul style="font-size:14.5px;line-height:1.48;">
+            <li><strong>防小站虚高</strong>：贝叶斯平滑防止 3 页小站拿到虚假满聚焦分。</li>
+            <li><strong>防大站误伤</strong>：相对半径 zᵢ 自适应站点自身宽度，不靠绝对阈值硬切。</li>
+          </ul>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">05 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P6 10万站 1.0 实验复盘 ==================== -->
+  <div class="slide-shell" data-notes="先肯定我们此前 10 万站实验的价值：不仅验证了全库 mdc 资产可用，而且通过 DBSCAN 实测把高维聚类的坑踩透了，这让 2.0 升级非常有底气。">
+    <section class="slide">
+      <div class="eyebrow">03 过往实践复盘</div>
+      <h1>过往探索复盘：10 万站点 1.0 实验链路与已有沉淀</h1>
+      <div class="head-rule"></div>
+
+      <div class="summary">
+        <div class="pair">
+          <strong>规模</strong>
+          <p>已完成 <span class="hl">10 万个站点</span> 初步闭环实验，每站抽样 1,000 页，跑通 mdc 汇总、DBSCAN 聚集度测算与在线相似度匹配。</p>
+        </div>
+        <div class="pair dark">
+          <strong>沉淀</strong>
+          <p>验证了全库页面 mdc 标签具备真实站内一致性，且提前暴露了一线工程瓶颈，为 2.0 零试错升级奠定基础。</p>
+        </div>
+      </div>
+
+      <!-- 4-step horizontal flow of 1.0 -->
+      <div style="margin-top:16px;">
+        <svg viewBox="0 0 1200 104" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100px;display:block;">
+          <rect x="0" y="8" width="272" height="86" fill="#F2F4F6" stroke="#AEB8C0" stroke-width="1.3"/>
+          <text x="16" y="33" font-size="15" font-weight="700" fill="#C00000">STEP 1 · 站点抽样</text>
+          <text x="16" y="56" font-size="13.5" fill="#1D1D1A">10 万站 × 每站抽 1,000 页</text>
+          <text x="16" y="78" font-size="12.5" fill="#666666">复用每页 5~6 个 mdc 主题词</text>
+
+          <line x1="272" y1="51" x2="306" y2="51" stroke="#1D1D1A" stroke-width="1.6"/>
+          <polygon points="306,51 297,46 297,56" fill="#1D1D1A"/>
+
+          <rect x="309" y="8" width="272" height="86" fill="#F2F4F6" stroke="#AEB8C0" stroke-width="1.3"/>
+          <text x="325" y="33" font-size="15" font-weight="700" fill="#C00000">STEP 2 · 词频 + LLM 总结</text>
+          <text x="325" y="56" font-size="13.5" fill="#1D1D1A">站内词频排序喂大模型</text>
+          <text x="325" y="78" font-size="12.5" fill="#666666">产出 10~20 个站点级 site_mdc</text>
+
+          <line x1="581" y1="51" x2="615" y2="51" stroke="#1D1D1A" stroke-width="1.6"/>
+          <polygon points="615,51 606,46 606,56" fill="#1D1D1A"/>
+
+          <rect x="618" y="8" width="272" height="86" fill="#FFF2D6" stroke="#A67520" stroke-width="1.3"/>
+          <text x="634" y="33" font-size="15" font-weight="700" fill="#A67520">STEP 3 · DBSCAN 测聚集度</text>
+          <text x="634" y="56" font-size="13.5" fill="#1D1D1A">mdc 向量聚类取离群点比例</text>
+          <text x="634" y="78" font-size="12.5" fill="#666666">实测强依赖调参，稳定度不足</text>
+
+          <line x1="890" y1="51" x2="924" y2="51" stroke="#1D1D1A" stroke-width="1.6"/>
+          <polygon points="924,51 915,46 915,56" fill="#1D1D1A"/>
+
+          <rect x="927" y="8" width="273" height="86" fill="#E4F0F9" stroke="#366D99" stroke-width="1.3"/>
+          <text x="943" y="33" font-size="15" font-weight="700" fill="#366D99">STEP 4 · 在线 Query 匹配</text>
+          <text x="943" y="56" font-size="13.5" fill="#1D1D1A">query_mdc vs site_mdc</text>
+          <text x="943" y="78" font-size="12.5" fill="#666666">经向量模型计算语义相似度</text>
+        </svg>
+      </div>
+
+      <div class="body-grid cols-3" style="height:338px;margin-top:22px;">
+        <div class="frame">
+          <h2>沉淀 1 · 核心数据底座就绪</h2>
+          <p>全库页面已具备 <code>mdc</code>（例如教育页产出：<code>学校管理 / 学科建设 / 高等教育 / 学术评价 / 教育管理</code>）。</p>
+          <ul>
+            <li>实测垂直站内标签高度重合，证明信号真实有效；</li>
+            <li>2.0 升级可<strong>直接复用该资产</strong>，免去十亿页正文 GPU 重跑成本。</li>
+          </ul>
+        </div>
+
+        <div class="frame">
+          <h2>沉淀 2 · 工程直觉与 Google 同构</h2>
+          <p>在未参考泄露文档前，1.0 已独立踩中现代站点主题建模的两条核心设计：</p>
+          <ul>
+            <li><strong>单站 1,000 页抽样封顶</strong>：天然防止头部千万页大站造成分布式倾斜；</li>
+            <li><strong>向量空间语义匹配</strong>：摆脱脆弱的人工分类树与字面精确匹配。</li>
+          </ul>
+        </div>
+
+        <div class="frame accent">
+          <h2>沉淀 3 · 踩清一线真问题</h2>
+          <p>10 万站真实数据暴露了纸面推演想不到的三个工程细节：</p>
+          <ul>
+            <li>高频重合词混杂“真专注”与“全网通用水词”；</li>
+            <li>高维向量上 <span class="hl">DBSCAN 对 eps 极度敏感</span>；</li>
+            <li>党建站夹杂“健康生活”小栏时的<strong>实然 vs 应然冲突</strong>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">06 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P7 对标 Google：五大瓶颈 ==================== -->
+  <div class="slide-shell" data-notes="这一页是整场汇报的转折点：客观说明 1.0 不是方向错了，而是卡在 5 个明确的数学与工程瓶颈上，尤其讲透 DBSCAN 失效原理和协和 95% vs 门户 6% 的占比丢失。">
+    <section class="slide">
+      <div class="eyebrow">03 过往实践复盘</div>
+      <h1>对标 Google：10 万站实验暴露的 5 个核心瓶颈</h1>
+      <div class="head-rule"></div>
+
+      <div class="summary">
+        <div class="pair">
+          <strong>挑战</strong>
+          <p>1.0 只留无权词列表且用 DBSCAN 硬切离群点，导致<span class="hl">占比信息丢失、调参失真、边缘栏目混入主标签</span>。</p>
+        </div>
+        <div class="pair dark">
+          <strong>方向</strong>
+          <p>无需推倒重来，将 5 个瓶颈逐项替换为无超参向量几何、IDF 去水词与带权多簇即可平滑升级至 2.0。</p>
+        </div>
+      </div>
+
+      <div class="body-grid major-left-wide">
+        <div class="frame">
+          <h2>10 万站 1.0 瓶颈与 2.0 工程解法逐项对照</h2>
+          <table class="hw dense">
+            <thead>
+              <tr>
+                <th style="width:19%">瓶颈维度</th>
+                <th style="width:39%">1.0 实测问题与根因</th>
+                <th style="width:42%">2.0 升级解法</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. DBSCAN 聚集度不准</strong></td>
+                <td>高维余弦距离挤在极窄区间，<code>eps</code> 动 0.03 离群率暴跳；高校与天气站天然跨度不同，全局阈值必然失准</td>
+                <td><span class="hl">零超参球面聚焦度 ‖v̄ₛ‖₂</span> + 自适应站点半径相对偏离 zᵢ = dᵢ / Rₛ，彻底告别调参</td>
+              </tr>
+              <tr>
+                <td><strong>2. 占比丢失与边缘混入</strong></td>
+                <td>LLM 总结 10~20 个等权词，把党建站 3%“健康生活”小栏与 90% 主业并列写入，跨界页被误判符合主题</td>
+                <td><span class="hl">带权多主题簇 {(Cₖ, πₖ)}</span> + 占比裁剪 + 栏目切块隔离 + YMYL 资质矩阵（P9 详述）</td>
+              </tr>
+              <tr>
+                <td><strong>3. 高频重合词含水词</strong></td>
+                <td>站内高频重合既可能是真专精，也可能是“管理/资讯/生活”等全网通用水词或页眉模板污染</td>
+                <td>引入<span class="hl">站点级 IDF 加权</span>自动压低全网水词 + 抽样前先过滤列表/翻页/模板短页</td>
+              </tr>
+              <tr>
+                <td><strong>4. 未反哺静态页分</strong></td>
+                <td>仅算 <code>query vs site</code>，未算 <code>page vs site</code>，且未按子域/目录切块</td>
+                <td>建库期同步算单页离题度反哺 NPV，按 <code>siteChunk</code> 隔离自媒体/招投标目录</td>
+              </tr>
+              <tr>
+                <td><strong>5. 长尾成本与在线耗时</strong></td>
+                <td>逐站调 LLM 难扩千万长尾站（小站强凑 20 词易幻觉）；在线 Query 实时扩词增延迟且易漂移</td>
+                <td><strong>词表一次编码 + 纯 CPU 聚合</strong>（免逐站 LLM）；在线直连现有 <code>query_vec</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="frame accent">
+          <h2>核心反例：为何等权词表失效</h2>
+          <div class="finding" style="margin-bottom:10px;">
+            <strong>协和医院（95% 医疗） vs 综合门户（6% 医疗）</strong>
+          </div>
+          <p style="font-size:14.8px;">1.0 要求每站总结 15~20 个词时，综合门户也会顺手写入“医疗健康”。等权拼成一段文本过 Embedding 后：</p>
+          <ul style="font-size:14.6px;">
+            <li><strong>占比抹平</strong>：95% 与 6% 在词表里完全平权；</li>
+            <li><strong>向量稀释</strong>：20 个异质行业词混拼，向量塌缩到语义原点附近，区分度大跌。</li>
+          </ul>
+          <h3 style="margin-top:10px;">DBSCAN 在高维文本的硬伤</h3>
+          <p style="font-size:14.4px;color:#333;">256+ 维文本向量两两余弦距离高度集中，加之 1,000 页大站与 30 页小站密度悬殊，导致 <code>eps</code> 与 <code>min_samples</code> 无法全网通用。</p>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">07 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P8 2.0 低成本升级架构 ==================== -->
+  <div class="slide-shell" data-notes="向领导讲清成本账：2.0 比 1.0 更轻、更便宜——砍掉了逐站 LLM 总结和 DBSCAN 调参，词表只跑一次 Embedding，剩下全是纯 CPU Spark 聚合，千万站画像表压完只有几个 GB。">
+    <section class="slide">
+      <div class="eyebrow">03 2.0 升级方案</div>
+      <h1>2.0 升级架构：基于 mdc 的低成本“准 Google 工业版”</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion">
+        <div class="lbl">分析结论</div>
+        <p><span class="hl">不推倒 1.0、不重跑全库正文 GPU、彻底告别 DBSCAN</span>：只需对去重后的 mdc 词表做一次性编码 + IDF 统计，即可用纯 CPU Spark 产出全套多簇几何画像，并免 LLM 自动保留可读主题词。</p>
+      </div>
+
+      <div class="body-grid major-left" style="height:432px;">
+        <div class="frame">
+          <h2>2.0 离线慢轨与双通道消费架构（纯 CPU 可扩千万站）</h2>
+          <svg viewBox="0 0 640 374" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">
+            <!-- Slow Track -->
+            <rect x="8" y="6" width="624" height="190" fill="none" stroke="#AEB8C0" stroke-dasharray="5,4" stroke-width="1.2"/>
+            <text x="20" y="25" font-size="12.5" font-weight="700" fill="#666666">OFFLINE SLOW TRACK (Spark CPU · T+7 / T+30)</text>
+
+            <rect x="20" y="40" width="166" height="60" fill="#F2F4F6" stroke="#AEB8C0" stroke-width="1.3"/>
+            <text x="103" y="65" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D1D1A">1. MDC Vocab + IDF</text>
+            <text x="103" y="85" text-anchor="middle" font-size="11.5" fill="#666666">1-time Embed (~500k words)</text>
+
+            <rect x="224" y="40" width="176" height="60" fill="#E4F0F9" stroke="#366D99" stroke-width="1.3"/>
+            <text x="312" y="65" text-anchor="middle" font-size="13.5" font-weight="700" fill="#366D99">2. Clean siteChunk Pool</text>
+            <text x="312" y="85" text-anchor="middle" font-size="11.5" fill="#1D1D1A">host/dir · 1k–5k content docs</text>
+
+            <rect x="438" y="40" width="180" height="60" fill="#FDF2F2" stroke="#C00000" stroke-width="1.6"/>
+            <text x="528" y="65" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C00000">3. Geometry + KMeans</text>
+            <text x="528" y="85" text-anchor="middle" font-size="11.5" fill="#1D1D1A">Focus · Radius · {(Cₖ, πₖ)}</text>
+
+            <line x1="186" y1="70" x2="224" y2="70" stroke="#1D1D1A" stroke-width="1.5"/>
+            <polygon points="224,70 215,65 215,75" fill="#1D1D1A"/>
+            <line x1="400" y1="70" x2="438" y2="70" stroke="#C00000" stroke-width="1.5"/>
+            <polygon points="438,70 429,65 429,75" fill="#C00000"/>
+
+            <!-- KV Store -->
+            <rect x="130" y="130" width="368" height="52" fill="#FFF2D6" stroke="#A67520" stroke-width="1.4"/>
+            <text x="314" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#1D1D1A">Unified Site Topic KV Table (~GB Scale)</text>
+            <text x="314" y="172" text-anchor="middle" font-size="11.8" fill="#666666">site_vec | focus | radius | clusters[(Cₖ, πₖ, top_words)] | ymyl</text>
+
+            <polyline points="528,100 528,156 498,156" fill="none" stroke="#C00000" stroke-width="1.5"/>
+            <polygon points="498,156 507,151 507,161" fill="#C00000"/>
+
+            <!-- Clean orthogonal bus in gap y=212 (zero label crossing!) -->
+            <polyline points="220,182 220,212 117,212 117,266" fill="none" stroke="#C00000" stroke-width="1.5"/>
+            <polygon points="117,266 112,257 122,257" fill="#C00000"/>
+            <line x1="320" y1="182" x2="320" y2="266" stroke="#3E7E68" stroke-width="1.5"/>
+            <polygon points="320,266 315,257 325,257" fill="#3E7E68"/>
+            <polyline points="420,182 420,212 523,212 523,266" fill="none" stroke="#366D99" stroke-width="1.5"/>
+            <polygon points="523,266 518,257 528,257" fill="#366D99"/>
+
+            <!-- Fast Consumers -->
+            <rect x="8" y="232" width="624" height="136" fill="none" stroke="#AEB8C0" stroke-dasharray="5,4" stroke-width="1.2"/>
+            <rect x="16" y="238" width="380" height="18" fill="#FFFFFF"/>
+            <text x="20" y="252" font-size="12" font-weight="700" fill="#666666">FAST CONSUMERS (Indexing &amp; Online Serving · Microsecond)</text>
+
+            <rect x="24" y="268" width="186" height="86" fill="#FFFFFF" stroke="#C00000" stroke-width="1.5"/>
+            <text x="117" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#C00000">Static NPV (P0)</text>
+            <text x="117" y="315" text-anchor="middle" font-size="12" fill="#1D1D1A">zᵢ = dᵢ / (Rₛ + ε)</text>
+            <text x="117" y="337" text-anchor="middle" font-size="11.5" fill="#666666">Gate: sr × focus × zᵢ</text>
+
+            <rect x="227" y="268" width="186" height="86" fill="#E8F3EC" stroke="#3E7E68" stroke-width="1.3"/>
+            <text x="320" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#3E7E68">Online Ranking (P1)</text>
+            <text x="320" y="315" text-anchor="middle" font-size="12" fill="#1D1D1A">max_k(πₖ^α·cos(e_q,Cₖ))</text>
+            <text x="320" y="337" text-anchor="middle" font-size="11.5" fill="#666666">Direct query_vec match</text>
+
+            <rect x="430" y="268" width="186" height="86" fill="#E4F0F9" stroke="#366D99" stroke-width="1.3"/>
+            <text x="523" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#366D99">AI RAG / Audit (P1–P2)</text>
+            <text x="523" y="315" text-anchor="middle" font-size="12" fill="#1D1D1A">Citation + Subdir Drift</text>
+            <text x="523" y="337" text-anchor="middle" font-size="11.5" fill="#666666">Filter AI slop &amp; parasite</text>
+          </svg>
+        </div>
+
+        <div class="frame">
+          <h2>四项核心计算升级（零调参）</h2>
+          <p><strong>1. IDF 加权单页向量（去全网水词）</strong></p>
+          <div class="formula-box">idf(w) = log(N_sites / (df_site(w) + 1))<br>eᵢ = norm( Σ_{w ∈ mdcᵢ} idf(w) · vec(w) )</div>
+
+          <p><strong>2. 无阈值球面聚焦度（替代 DBSCAN）</strong></p>
+          <div class="formula-box">focus(s) = (n/(n+30))·‖v̄ₛ‖₂ + (30/(n+30))·μ₀</div>
+
+          <p><strong>3. 带权多簇防塌缩 + 裁剪噪声小簇</strong></p>
+          <p style="font-size:14.4px;">对大站跑轻量 K-Means（K=1~5 自适应），产出主簇中心与真实占比 <strong>{(Cₖ, πₖ)}</strong>，自动过滤 &lt;5% 边缘栏目。</p>
+
+          <p><strong>4. 免 LLM 保留业务可读性</strong></p>
+          <p style="font-size:14.4px;">每个主簇直接取距质心最近的高 IDF Top 3 <code>mdc</code> 词并附真实占比 πₖ，省掉千万站 LLM 总结费。</p>
+        </div>
+      </div>
+
+      <div class="schema-bar">
+        <span>KV Schema:</span> chunk_id | doc_cnt | site_vec(int8) | site_focus_score | site_radius | clusters[(C_k, pi_k, top_words)] | ymyl_ratios | version_id
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">08 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P9 核心策略：四象限与党建夹健康 ==================== -->
+  <div class="slide-shell" data-notes="这是最防挑刺的一页！主动回答领导必然会问的两个灵魂问题：① 垂直垃圾小站聚集度也很高怎么办？② 党建站真建了健康生活栏目，到底算不算符合主题？">
+    <section class="slide">
+      <div class="eyebrow">03 核心策略设计</div>
+      <h1>核心策略：如何用好“聚集度”，以及怎么判“党建夹杂健康”</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion">
+        <div class="lbl">核心铁律</div>
+        <p><code>site_focus_score</code> <span class="hl">绝不是独立加分的权威分，而是叠加在基础权威与单页质量上的【调节门控】</span>；判断页面是否符合站点主题，必须区分“站内发了什么（实然）”与“配不配权威（应然）”。</p>
+      </div>
+
+      <div class="body-grid major-left">
+        <div class="frame">
+          <h2>聚集度 2×2 四象限使用策略（严防误捧垂直垃圾小站）</h2>
+          <table class="hw" style="margin-top:4px;font-size:14.8px;">
+            <thead>
+              <tr>
+                <th style="width:22%">基础权威 × 聚集度</th>
+                <th style="width:41%">高聚集度（垂直专精）</th>
+                <th style="width:37%">低聚集度（综合/泛杂）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>高基础权威</strong><br><span style="font-size:12.5px;color:#666">高 sr / 机构资质<br>如协和、党教网</span></td>
+                <td>
+                  <span class="tag green">本行页</span> 放行拿满额权威（800–1000 带）；<br><br>
+                  <span class="tag red">跨界页（高 zᵢ）</span> <strong class="hl">强抑权 + 剥离白名单特权</strong>（立了垂直人设，越界最可疑！）
+                </td>
+                <td>
+                  <span class="tag blue">综合大站</span> 如新华网、腾讯网：<br><br>
+                  普通多主题页<strong>不因离题误伤</strong>；在线强专业查询下因占比 πₖ 低，自然排在垂直专家之后
+                </td>
+              </tr>
+              <tr>
+                <td><strong>低基础权威</strong><br><span style="font-size:12.5px;color:#666">不知名小站 / 新站</span></td>
+                <td>
+                  <span class="tag red">红线：绝不直接加高分！</span><br>
+                  严防垂直贷款/钓鱼/AI 农场站；<strong>仅当单页高质量、原创且非推广时</strong>，给有封顶的温和加分（突破 &lt;400 带入场券）；若含推广则重点打击
+                </td>
+                <td>
+                  <span class="tag amber">泛主题采集站</span><br><br>
+                  什么热点都抓的杂货铺小站，典型站群画像，直接作为负向风险降权
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">一句话总结：对大站，高聚集度=“本行满权、越界重罚”；对小站，高聚集度=“需经单页质量验真才能兑现的小幅突围票”。</p>
+        </div>
+
+        <div class="frame accent">
+          <h2>怎么解“党建站夹杂健康生活”？（三层防线）</h2>
+          <div class="defense-step">
+            <div class="st-head"><span>第一层 · 站内占比裁剪（治 1.0 词表混入）</span><span class="tag red">数据层</span></div>
+            <p>边缘栏目（如生活指南）若仅占全站 2%–5%，在 2.0 带权多簇中占比 πₖ 极低，自动排除出站点主业，不再被写进等权标签。</p>
+          </div>
+          <div class="defense-step l2">
+            <div class="st-head"><span>第二层 · 栏目切块隔离（secondarySiteChunk）</span><span class="tag blue">结构层</span></div>
+            <p>对 <code>bjcc.gov.cn</code>“远教服务 &gt; 生活指南”或招投标目录单独切块，剥离主站 <code>ow</code> / <code>adc</code> 高级特权，不让非主业栏目蹭满权。</p>
+          </div>
+          <div class="defense-step l3">
+            <div class="st-head"><span>第三层 · YMYL 资质矩阵（实然 vs 应然）</span><span class="tag gray">规则层</span></div>
+            <p>普通主题（数码/美食）按站内占比认定；但<strong>医疗/金融/法律/政务</strong>高危主题不能仅靠“发得多”自证——非卫健/医院主体的政务站发养生文（尤其标注转载），即使自建专栏也<strong>封顶回普通科普档</strong>。</p>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">09 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P10 一鱼四吃落地场景 ==================== -->
+  <div class="slide-shell" data-notes="讲清 ROI：我们不是只为了修一两个静态页 Badcase，而是建设一张公共底座表，短期先解 P0 静态 NPV 痛点，中长期直接复用到在线精排、AI 搜索与反作弊巡检。">
+    <section class="slide">
+      <div class="eyebrow">04 落地应用场景</div>
+      <h1>落地场景全景（一鱼四吃）：一套画像赋能四大业务链路</h1>
+      <div class="head-rule"></div>
+
+      <div class="summary">
+        <div class="pair">
+          <strong>近期</strong>
+          <p><span class="hl">P0 优先接入静态 NPV</span>：解决权威站跨界 991 分与自媒体外溢 707 分痛点，零在线延迟开销、最易快速闭环。</p>
+        </div>
+        <div class="pair dark">
+          <strong>复用</strong>
+          <p>同一张 GB 级站点主题 KV 表无缝输出给在线精排、AI 搜索引用选源与寄生目录巡检，一次建设四处收益。</p>
+        </div>
+      </div>
+
+      <div class="frame" style="margin-top:20px;height:466px;padding-top:20px;">
+        <h2>四大业务场景接入方式、核心公式与预期效果</h2>
+        <table class="hw">
+          <thead>
+            <tr>
+              <th style="width:17%">业务场景</th>
+              <th style="width:10%">优先级</th>
+              <th style="width:39%">具体接入方式与特征设计</th>
+              <th style="width:34%">解决的痛点与业务价值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>场景 1<br>静态权威分（NPV）</strong></td>
+              <td><span class="tag red">P0 首发</span></td>
+              <td>
+                建库快轨计算 <code>zᵢ = (1 − cos(eᵢ, e_site)) / (Rₛ + ε)</code>；<br>
+                在白盒融合公式引入交互门控 <span class="hl">sr × focus × zᵢ</span>；<br>
+                收紧 <code>adc=2/3</code> 特权仅对“本行且非转载”生效；按 <code>siteChunk</code> 隔离自媒体/招投标目录。
+              </td>
+              <td>精准压低北京党员教育网护肝页（991 分）等跨界溢价；同时保护综合门户与政务本行核心公告不误伤。</td>
+            </tr>
+            <tr>
+              <td><strong>场景 2<br>在线召回与精排</strong></td>
+              <td><span class="tag blue">P1 升级</span></td>
+              <td>
+                替代 1.0 等权词串，直接用现有 <code>query_vec</code> 算带权多簇最大匹配：<br>
+                <span class="hl-blue">TopicalMatch(q,s) = max_k (πₖ^α · cos(e_q, Cₖ))</span>（α≈0.3~0.5）；<br>
+                对医疗/金融/法律/政务查询叠加 YMYL 资质门控。
+              </td>
+              <td>协和（0.95^0.4≈0.98）稳压医疗占 6% 的门户（0.06^0.4≈0.32）；省去在线实时扩 <code>query_mdc</code> 耗时与漂移。</td>
+            </tr>
+            <tr>
+              <td><strong>场景 3<br>AI 搜索 / RAG 选源</strong></td>
+              <td><span class="tag green">P1 / P2</span></td>
+              <td>
+                在 RAG 段落重排与引用角标（Citation）阶段，联合注入“站点主题对口度 × 来源权威度”，过滤低专注度 AI 站群。
+              </td>
+              <td>防止高仿 AI 科普站靠流畅文风骗过纯向量检索，显著降低高风险垂类问答的事实幻觉率。</td>
+            </tr>
+            <tr>
+              <td><strong>场景 4<br>生态治理与建库分层</strong></td>
+              <td><span class="tag gray">P2 平台</span></td>
+              <td>
+                定期监测 <code>secondarySiteChunk</code> 子质心相对主站的漂移距离；低聚焦采集站降频抓取、冷索引隔离。
+              </td>
+              <td>自动巡检大站下的“目录出租 / 寄生软文 / 异常外包目录”，从抓取与建库源头截断污染。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">10 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P11 落地路线图与 MVP 计划 ==================== -->
+  <div class="slide-shell" data-notes="强调 Phase 1 零线上风险、仅需 1-2 周和现有离线资源就能跑出硬核消融数据，用 Go/No-Go 门禁说话，让领导放心拍板。">
+    <section class="slide">
+      <div class="eyebrow">04 落地计划</div>
+      <h1>落地路线图与 MVP 验证计划：小步快跑、用数据说话</h1>
+      <div class="head-rule"></div>
+
+      <div class="summary">
+        <div class="pair">
+          <strong>原则</strong>
+          <p>拒绝一上来就改造全网在线链路——先在现有百万级样本池纯离线跑通 2.0 MVP，拿实锤收益再推进全量上线。</p>
+        </div>
+        <div class="pair dark">
+          <strong>门禁</strong>
+          <p>每阶段设置明确量化指标与防误伤护栏切片，未达标不进入下一阶段，投入产出完全可控。</p>
+        </div>
+      </div>
+
+      <div class="body-grid cols-3" style="height:376px;margin-top:20px;">
+        <div class="phase-card">
+          <div class="phase-head">
+            <div class="phase-title">Phase 1 · 离线 MVP</div>
+            <div class="phase-time">1 – 2 周</div>
+          </div>
+          <p style="font-size:14.2px;color:#666;margin:0 0 8px;">零线上风险 · 现有离线资源即可启动</p>
+          <ul style="font-size:14.8px;line-height:1.5;padding-left:18px;margin:0;">
+            <li><strong>数据摸底</strong>：核查百万池 <code>mdc</code> 覆盖率、词表规模，确认 <code>sr/ow/adc</code> 实际粒度（主域 vs host）。</li>
+            <li><strong>原型产出</strong>：跑通“词表编码 + IDF + 纯 CPU 聚合”脚本，产出 2.0 四维几何指标。</li>
+            <li><strong>双维验收</strong>：抽检 30–50 典型站盲审；接入 NPV 2 万对测试集 + 4 专项切片跑消融 <code>[待补充]</code>。</li>
+          </ul>
+        </div>
+
+        <div class="phase-card p2">
+          <div class="phase-head">
+            <div class="phase-title">Phase 2 · NPV 上线</div>
+            <div class="phase-time">2 – 4 周</div>
+          </div>
+          <p style="font-size:14.2px;color:#666;margin:0 0 8px;">全量离线固化 · 解决静态分核心痛点</p>
+          <ul style="font-size:14.8px;line-height:1.5;padding-left:18px;margin:0;">
+            <li><strong>全量流水线</strong>：上线 T+7/T+30 慢轨 Spark 聚合任务，产出全网千万级 <code>siteChunk</code> KV 表。</li>
+            <li><strong>建库快轨接入</strong>：每日增量建库查表算单页 zᵢ，合入新版 NPV 融合模型。</li>
+            <li><strong>白名单治理</strong>：收紧 <code>adc=2/3</code> 特权生效条件，完成全量分带分布与抽样审计。</li>
+          </ul>
+        </div>
+
+        <div class="phase-card p3">
+          <div class="phase-head">
+            <div class="phase-title">Phase 3 · 跨链路复用</div>
+            <div class="phase-time">中长期演进</div>
+          </div>
+          <p style="font-size:14.2px;color:#666;margin:0 0 8px;">拉通精排与 AI 搜索 · 评估 3.0 升级</p>
+          <ul style="font-size:14.8px;line-height:1.5;padding-left:18px;margin:0;">
+            <li><strong>精排升级</strong>：以带权多簇匹配替换 1.0 Query 相似度，开展在线 A/B 实验。</li>
+            <li><strong>AI 搜索接入</strong>：向 RAG 重排与引用选源开放站点主题权威分与 YMYL 资质标。</li>
+            <li><strong>3.0 评估</strong>：按 ROI 决定是否为头部核心站引入正文双塔或 VLM 首页截图评级（对标 AuthGR）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gate-bar">
+        <strong class="hl">Phase 1 → Phase 2 量化 Go / No-Go 门禁：</strong>
+        ① 跨界痛点切片（政务跨界养生等）显著降分；② 政务本行核心公告与综合门户对照切片<strong>零明显误伤</strong>；③ NPV 2 万对偏序评测集整体一致率净提升（不回退）。
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">11 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P12 风险、边界与待决策 ==================== -->
+  <div class="slide-shell" data-notes="主动把边界讲透：mdc 治跨界，治不了财经号发理财软文这种同领域推广，必须和正文/账号软文特征配合。最后落到右边 3 个清晰的待决策事项，请领导拍板。">
+    <section class="slide">
+      <div class="eyebrow">04 风险与决策</div>
+      <h1>风险护栏、能力边界与本次汇报待拍板事项</h1>
+      <div class="head-rule"></div>
+
+      <div class="body-grid major-left full">
+        <div class="frame">
+          <h2>四大风险护栏与清晰的能力边界（不夸大、不误伤）</h2>
+          <table class="hw" style="margin-top:6px;">
+            <thead>
+              <tr>
+                <th style="width:24%">风险 / 边界项</th>
+                <th style="width:76%">工程护栏与应对机制</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 误伤综合门户</strong><br><span style="font-size:12.5px;color:#666">新华网 / 腾讯网等</span></td>
+                <td>采用 <code>site_focus_score</code> + 相对半径 zᵢ 双门控 + 多簇模型保护；综合站本身聚焦度低、半径大，不触发离题抑权。</td>
+              </tr>
+              <tr>
+                <td><strong>2. 误伤综合政务网发本职政策</strong></td>
+                <td>例如省政府网发布卫健政策公告：建立专项对照切片，结合<strong>公文/政策体裁信号</strong>豁免正式政务文件，只拦非本行科普与转载。</td>
+              </tr>
+              <tr>
+                <td><strong>3. 小站冷启动与 mdc 覆盖缺口</strong></td>
+                <td>页数 &lt;30 的站点强制贝叶斯先验平滑并跳过离题惩罚；Phase 1 先体检全量 mdc 空值率，缺 mdc 页走默认不惩罚兜底。</td>
+              </tr>
+              <tr>
+                <td><strong class="hl">4. 明确能力边界：<br>软文 ≠ 跨界</strong></td>
+                <td><code>mdc</code> 刻画“主题”，不刻画“推广意图”——财富号发 S2B2B 软文可因跨界+子域隔离被抓，但<strong>财经号发理财软文仍需搭配标题/正文/账号级软文特征或轻量文本蒸馏分类器</strong>协同解决。</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">注：全链路所有离线指标均需在 Phase 1 实测确认后再定最终上线阈值，不做拍脑袋硬截断。</p>
+        </div>
+
+        <div class="frame accent soft">
+          <h2>希望本次汇报对齐的 3 个决策点</h2>
+          <div class="decision-item">
+            <div class="d-num">决策 1 · 方向立项</div>
+            <h4>认可“站点主题画像 2.0”作为公共底座</h4>
+            <p>确认从 1.0 单点精排试验升级为统一的站点主题画像底座，优先解决 NPV 跨界高分痛点，后续向精排/AI 搜索复用。</p>
+          </div>
+          <div class="decision-item">
+            <div class="d-num">决策 2 · MVP 资源</div>
+            <h4>同意启动 1–2 周 Phase 1 离线验证</h4>
+            <p>利用现有离线计算资源 + 一次 mdc 词表编码，在百万样本池跑通 2.0 原型并输出 30 站盲审与 NPV 消融报告。</p>
+          </div>
+          <div class="decision-item">
+            <div class="d-num">决策 3 · 跨组协同</div>
+            <h4>Phase 1 验证通过后拉通精排/AI 搜索</h4>
+            <p>提前对齐统一 KV 表 Schema（字段、分块粒度与更新周期），避免各业务线重复造轮子。</p>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0</span>
+        <span class="pg">12 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== P13 附录 Q&A ==================== -->
+  <div class="slide-shell" data-notes="备选隐藏页：仅当领导追问算力、误伤、与精排边界、或 2.0 维护成本时切出展示。">
+    <section class="slide">
+      <div class="eyebrow">附录 · Backup Slide</div>
+      <h1>附录：高频技术追问备选 Q&amp;A</h1>
+      <div class="head-rule"></div>
+
+      <div class="conclusion gray">
+        <div class="lbl">附录说明</div>
+        <p>本页汇总技术评审中最高频的 4 个深度追问（算力路线选择、综合大站防误伤、与精排模型的分工边界、以及 2.0 运维成本），供现场讨论备查。</p>
+      </div>
+
+      <div class="body-grid quad">
+        <div class="frame">
+          <h2>Q1：为何不一步到位用正文大模型算 pageEmbedding？</h2>
+          <p><strong>答：先验证 ROI，再决定是否重投入。</strong></p>
+          <p>全量十亿级正文跑 Transformer 推理成本高、排期长；全库已有 <code>mdc</code> 是现成语义压缩，用“词表一次编码 + 纯 CPU 聚合” 1–2 周就能验证站点主题特征本身的净收益。MVP 证实有效后，Phase 3 将 <code>page_vec</code> 替换为正文双塔属于<strong>无缝替换，下游架构零改动</strong>。</p>
+        </div>
+
+        <div class="frame">
+          <h2>Q2：综合大站（新浪/省政府网）会不会被离题度误伤？</h2>
+          <p><strong>答：三道数学与规则护栏严格隔离。</strong></p>
+          <p>① 综合站本身 <code>site_focus_score</code> 低、离散半径 Rₛ 大，单页相对偏离 zᵢ 天然很小；② 2.0 引入带权多簇中心 {(Cₖ, πₖ)}，落入任一主业簇均不判离群；③ 仅在“高权威垂直站严重越界”或“YMYL 高危主题占比极低且非官方公文”时触发抑权。</p>
+        </div>
+
+        <div class="frame">
+          <h2>Q3：在线精排模型本身很强，为何还要单独建站点主题？</h2>
+          <p><strong>答：单条样本学不出跨页全局统计先验。</strong></p>
+          <p>精排模型看的是单条 <code>(query, url)</code>，面对大量长尾低点击站点和新抓页面，无法仅凭单页知道“该站历史上 95% 在写什么、该目录是否偏离主站”。离线全站聚合的聚焦度、半径与多簇占比是<strong>跨页面结构先验</strong>，对静态建库与在线精排都是不可替代的增量特征。</p>
+        </div>
+
+        <div class="frame accent">
+          <h2>Q4：从 1.0 升到 2.0，算力和维护成本会暴增吗？</h2>
+          <p><strong>答：不仅不增，反而大幅下降。</strong></p>
+          <p>1.0 每站调用一次 LLM 总结，从 10 万站扩到千万站成本极高且难周期更新；2.0 <strong>彻底去掉逐站 LLM 总结与 DBSCAN 调参</strong>，仅需一次性词表编码 + 周期纯 CPU Spark 聚合，千万级分块画像表压缩后仅 GB 级，运维极轻。</p>
+        </div>
+      </div>
+
+      <footer>
+        <span>内部技术评审材料 · 站点主题 2.0 · 附录</span>
+        <span class="pg">13 / 13</span>
+      </footer>
+    </section>
+  </div>
+
+</div>
+
+<!-- 演讲者备注抽屉 -->
+<div class="notes-drawer" id="notesDrawer">
+  <strong>口播提示：</strong><span id="notesText"></span>
+</div>
+
+<!-- 底部悬浮控制条 -->
+<div class="toolbar">
+  <button id="prevBtn" title="上一页 (←)">◀ 上一页</button>
+  <span class="counter" id="counter">1 / 13</span>
+  <button id="nextBtn" title="下一页 (→ / Space)">下一页 ▶</button>
+  <span class="sep"></span>
+  <button id="gridBtn" title="网格总览 (G)">总览 (G)</button>
+  <button id="notesBtn" title="演讲备注 (N)">备注 (N)</button>
+  <button id="fsBtn" title="全屏 (F)">全屏 (F)</button>
+  <button id="printBtn" title="打印 / 导出 PDF">打印/PDF</button>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const shells = Array.from(document.querySelectorAll('.slide-shell'));
+  const counter = document.getElementById('counter');
+  const notesDrawer = document.getElementById('notesDrawer');
+  const notesText = document.getElementById('notesText');
+  const gridBtn = document.getElementById('gridBtn');
+  const notesBtn = document.getElementById('notesBtn');
+
+  let idx = 0;
+  let overview = false;
+  let showNotes = false;
+
+  function layoutSlides() {
+    if (overview) {
+      const colW = Math.min(540, Math.max(360, (window.innerWidth - 96) / Math.max(1, Math.floor((window.innerWidth - 56) / 480))));
+      const scale = colW / 1280;
+      shells.forEach(sh => {
+        sh.style.width = (1280 * scale) + 'px';
+        sh.style.height = (720 * scale) + 'px';
+        sh.querySelector('.slide').style.transform = `scale(${scale})`;
+      });
+    } else {
+      const scale = Math.min((window.innerWidth - 24) / 1280, (window.innerHeight - 68) / 720);
+      shells.forEach(sh => {
+        sh.style.width = (1280 * scale) + 'px';
+        sh.style.height = (720 * scale) + 'px';
+        sh.querySelector('.slide').style.transform = `scale(${scale})`;
+      });
+    }
+  }
+
+  function render() {
+    shells.forEach((sh, i) => sh.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${shells.length}`;
+    notesText.textContent = shells[idx].dataset.notes || '无备注';
+    notesDrawer.classList.toggle('show', showNotes && !overview);
+    deck.classList.toggle('overview', overview);
+    gridBtn.classList.toggle('active', overview);
+    notesBtn.classList.toggle('active', showNotes);
+    layoutSlides();
+  }
+
+  function go(n) {
+    idx = Math.max(0, Math.min(shells.length - 1, n));
+    render();
+  }
+
+  document.getElementById('prevBtn').onclick = () => go(idx - 1);
+  document.getElementById('nextBtn').onclick = () => go(idx + 1);
+  gridBtn.onclick = () => { overview = !overview; render(); };
+  notesBtn.onclick = () => { showNotes = !showNotes; render(); };
+  document.getElementById('fsBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  };
+  document.getElementById('printBtn').onclick = () => window.print();
+
+  shells.forEach((sh, i) => {
+    sh.addEventListener('click', () => {
+      if (overview) {
+        idx = i;
+        overview = false;
+        render();
+      }
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); if (!overview) go(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); if (!overview) go(idx - 1); }
+    else if (e.key === 'Home') { go(0); }
+    else if (e.key === 'End') { go(shells.length - 1); }
+    else if (e.key === 'g' || e.key === 'G') { overview = !overview; render(); }
+    else if (e.key === 'n' || e.key === 'N') { showNotes = !showNotes; render(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    } else if (e.key === 'Escape' && overview) { overview = false; render(); }
+  });
+
+  window.addEventListener('resize', layoutSlides);
+  render();
+</script>
+</body>
+</html>

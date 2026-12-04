@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Google 站点主题权威与 2.0 大规模工程方法详解</title>
+<style>
+  :root {
+    --brand: #C00000;
+    --brand-soft: #FDF2F2;
+    --brand-mid: #E8A5A5;
+    --ink: #1D1D1A;
+    --ink-2: #3A3D42;
+    --muted: #666B73;
+    --line: #CBD3DA;
+    --line-light: #E6EBEF;
+    --panel: #F4F6F8;
+    --bg: #FAFBFD;
+    --white: #FFFFFF;
+    --blue: #2F6490;
+    --blue-pale: #E7F1FA;
+    --green: #2F755D;
+    --green-pale: #E8F4EE;
+    --amber: #9E6C18;
+    --amber-pale: #FFF4DC;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --math-font: 'STIX Two Math', 'Cambria Math', 'Times New Roman', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.72;
+    font-size: 15.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 顶部导航栏 ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--brand);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 14.5px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .topbar-badge {
+    background: var(--brand);
+    color: #FFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .topbar-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.8px;
+    white-space: nowrap;
+  }
+  .topbar-nav a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .topbar-nav a:hover { color: var(--brand); }
+
+  /* ===== 主容器 ===== */
+  .container {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 32px 24px 72px;
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--brand);
+    padding: 32px 36px 28px;
+    margin-bottom: 28px;
+  }
+  .hero-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--brand);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: 30px;
+    line-height: 1.28;
+    color: var(--ink);
+  }
+  .hero-sub {
+    margin: 0 0 18px;
+    font-size: 16px;
+    color: var(--muted);
+  }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-light);
+    font-size: 12.5px;
+    color: var(--muted);
+    align-items: center;
+  }
+
+  /* ===== 章节卡片 ===== */
+  section.chapter {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 28px 34px 30px;
+    margin-bottom: 26px;
+  }
+  .ch-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 1.5px solid var(--ink);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+  .ch-num {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--brand);
+  }
+  .ch-header h2 {
+    margin: 0;
+    font-size: 22px;
+    color: var(--ink);
+    font-weight: 800;
+  }
+  h3 {
+    font-size: 17px;
+    color: var(--brand);
+    margin: 22px 0 10px;
+    font-weight: 700;
+  }
+  p { margin: 8px 0 12px; color: var(--ink-2); }
+  ul, ol { margin: 8px 0 14px; padding-left: 22px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: var(--mono);
+    font-size: 13.2px;
+    background: var(--panel);
+    color: var(--ink);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--line-light);
+  }
+
+  /* ===== 标签 & 提示块 ===== */
+  .tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 2px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tag.official { background: var(--blue-pale); color: var(--blue); border: 1px solid var(--blue); }
+  .tag.leak { background: var(--amber-pale); color: var(--amber); border: 1px solid var(--amber); }
+  .tag.eng { background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand); }
+  .tag.trial { background: var(--green-pale); color: var(--green); border: 1px solid var(--green); }
+
+  .callout {
+    background: var(--panel);
+    border-left: 4px solid var(--brand);
+    padding: 12px 16px;
+    margin: 14px 0 18px;
+    font-size: 14.8px;
+    color: var(--ink);
+  }
+  .callout.blue { background: var(--blue-pale); border-left-color: var(--blue); }
+  .callout.amber { background: var(--amber-pale); border-left-color: var(--amber); }
+  .callout strong { color: var(--ink); }
+  .hl { color: var(--brand); font-weight: 700; }
+
+  /* ===== 永不乱码的纯 HTML/CSS 印刷级数学公式 ===== */
+  .eq-card {
+    background: #F8FAFC;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    padding: 16px 20px;
+    margin: 14px 0 18px;
+    overflow-x: auto;
+  }
+  .eq-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 4px 0;
+  }
+  .math {
+    font-family: var(--math-font);
+    font-size: 19.5px;
+    color: #111111;
+    display: inline-block;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .math .op { margin: 0 5px; font-style: normal; }
+  .math-inline {
+    font-family: var(--math-font);
+    font-size: 16.5px;
+    color: #111111;
+    white-space: nowrap;
+  }
+  .mi { font-style: italic; }
+  .mrm { font-style: normal; font-family: var(--math-font); }
+  .mbf { font-weight: 700; font-style: normal; }
+  .mvec {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+    padding-top: 2px;
+  }
+  /* 纯 CSS 上横线 / 波浪号，绝不依赖易乱码的 Unicode 组合字符 */
+  .mbar {
+    display: inline-block;
+    border-top: 1.5px solid #111111;
+    line-height: 1.05;
+    padding-top: 1px;
+    font-style: italic;
+  }
+  .mtilde {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+  }
+  .mtilde::before {
+    content: "~";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-style: normal;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-size: 0.90em;
+  }
+  .frac .num {
+    padding: 0 7px 3px;
+    border-bottom: 1.4px solid #111111;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .frac .den {
+    padding: 3px 7px 0;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .sum-op {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 3px;
+    vertical-align: middle;
+  }
+  .sum-op .sup { font-size: 11px; margin-bottom: 1px; }
+  .sum-op .sym { font-size: 24px; line-height: 0.9; font-style: normal; }
+  .sum-op .sub { font-size: 11px; margin-top: 2px; }
+  .norm {
+    display: inline-block;
+  }
+  .norm-bar {
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: -2px;
+    margin: 0 3px 0 1px;
+  }
+  .eq-note {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  sub { font-size: 0.70em; vertical-align: sub; line-height: 0; }
+  sup { font-size: 0.70em; vertical-align: super; line-height: 0; }
+
+  /* ===== 配图容器 ===== */
+  .figure {
+    border: 1px solid var(--line);
+    background: #FFFFFF;
+    margin: 18px 0 20px;
+    overflow: hidden;
+  }
+  .fig-head {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .fig-head span.fig-sub { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .fig-body {
+    padding: 14px 16px;
+    background: #FFFFFF;
+  }
+  .fig-body svg { width: 100%; height: auto; display: block; }
+  .fig-cap {
+    padding: 8px 14px;
+    background: #FAFBFD;
+    border-top: 1px solid var(--line-light);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ===== 表格 ===== */
+  table.std {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    font-size: 14px;
+  }
+  table.std th, table.std td {
+    border: 1px solid var(--line);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  table.std th {
+    background: var(--panel);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ===== 交互式小模拟器 ===== */
+  .sim-box {
+    border: 1.5px solid var(--brand);
+    background: #FFFFFF;
+    padding: 20px 22px;
+    margin: 18px 0 10px;
+  }
+  .sim-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+  .slider-row {
+    margin-bottom: 12px;
+  }
+  .slider-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .slider-row label span.val {
+    font-family: var(--mono);
+    color: var(--brand);
+    font-weight: 700;
+  }
+  .slider-row input[type=range] {
+    width: 100%;
+    accent-color: var(--brand);
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .preset-btn {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #FFF;
+  }
+  .sim-out {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: #FFF;
+    border: 1px solid var(--line-light);
+    padding: 10px 12px;
+  }
+  .kpi .k { font-size: 11.5px; color: var(--muted); }
+  .kpi .v { font-family: var(--mono); font-size: 22px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  .kpi .v.hot { color: var(--brand); }
+  .verdict {
+    padding: 10px 12px;
+    border-left: 4px solid var(--brand);
+    background: #FFF;
+    font-size: 13.8px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 780px) {
+    .sim-grid { grid-template-columns: 1fr; }
+    section.chapter { padding: 20px 18px; }
+    .hero { padding: 22px 18px; }
+  }
+  @media print {
+    .topbar { display: none; }
+    body { background: #FFF; }
+    section.chapter, .hero { break-inside: avoid; border: 1px solid #CCC; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-badge">深度技术图解</span>
+    <span>Google 站点主题权威与 2.0 工程方法详解</span>
+  </div>
+  <div class="topbar-nav">
+    <a href="#ch1">1. 四层体系</a>
+    <a href="#ch2">2. siteChunk 切块</a>
+    <a href="#ch3">3. 向量中心化</a>
+    <a href="#ch4">4. 聚焦度与离题度</a>
+    <a href="#ch5">5. 多簇与在线匹配</a>
+    <a href="#ch6">6. 十亿级双轨架构</a>
+    <a href="#ch7">7. 交互模拟器</a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-kicker">Site Topical Authority · Technical Deep Dive</div>
+    <h1>Google 站点主题权威与大规模工程方法详解</h1>
+    <p class="hero-sub">从底层 Proto 字段、球面向量几何、防各向异性中心化，到十亿级 Spark 快慢双轨流水线——彻底讲清如何复用我们已有的 <strong>300 字多 Chunk 向量 + mdc 双底座</strong> 一步到位落地原生 Google 路线。</p>
+    <div class="legend-row">
+      <span>信息来源分级：</span>
+      <span class="tag official">官方</span><span>公开博客/政策/QRG</span>
+      <span class="tag trial">庭审</span><span>DOJ 反垄断公开证据</span>
+      <span class="tag leak">泄露文档</span><span>2024 Content Warehouse Proto 字段（不证实线上权重）</span>
+      <span class="tag eng">工程推演</span><span>标准大规模搜索与数学实现</span>
+    </div>
+  </header>
+
+  <!-- CHAPTER 1 -->
+  <section class="chapter" id="ch1">
+    <div class="ch-header">
+      <span class="ch-num">01</span>
+      <h2>全景拆解：Google 站点主题体系的四层结构与核心字段</h2>
+    </div>
+    <p>传统搜索引擎把站点权威简化为一个全局标量（例如单一 PageRank 或站点分 <code>sr</code>），这在生产中必然导致两类失真：<strong>垂直权威站跨界发非本行内容拿满额高分</strong>（如北京党员教育网转载护肝文拿 991 分），以及<strong>大站自媒体/外包目录无条件蹭主域权重</strong>（如财富号软文拿 707 分）。</p>
+    <p>结合 Google 官方政策 <span class="tag official">官方</span>、反垄断庭审披露 <span class="tag trial">庭审</span> 以及 2024 年公开的 Content Warehouse API 数据结构 <span class="tag leak">泄露文档</span>，Google 把“站点主题权威”拆成四个协同模块：</p>
+
+    <table class="std">
+      <thead>
+        <tr>
+          <th style="width:24%">泄露模块 / 来源</th>
+          <th style="width:24%">核心字段</th>
+          <th style="width:12%">证据级别</th>
+          <th style="width:40%">作用与工程语义</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>News Topic Authority / Site Reputation Abuse</strong></td>
+          <td>Notability · Original Reporting · Source Reputation · 独立版块计量</td>
+          <td><span class="tag official">官方</span></td>
+          <td>确立业务红线：权威绑定到具体主题/地域；与主站内容明显独立的第三方版块按独立站点计量，不继承主站声誉。</td>
+        </tr>
+        <tr>
+          <td><code>QualityNsrNsrData</code></td>
+          <td><code>siteChunk</code><br><code>secondarySiteChunk</code><br><code>hostNsr</code><br><code>nsrdataFromFallbackPatternKey</code></td>
+          <td><span class="tag leak">泄露文档</span></td>
+          <td><strong>解决“按什么粒度算一个站”</strong>：先按子域/频道/目录切块，小目录样本不足时回退继承父块均值并标明回退标志。</td>
+        </tr>
+        <tr>
+          <td><code>QualityAuthorityTopicEmbeddingsVersionedItem</code></td>
+          <td><code>pageEmbedding</code><br><code>siteEmbedding</code><br><code>siteFocusScore</code><br><code>siteRadius</code> · <code>versionId</code></td>
+          <td><span class="tag leak">泄露文档</span></td>
+          <td><strong>核心几何引擎</strong>：在连续语义向量空间中计算站点主题质心、站点聚焦度（垂直 vs 综合）以及单页偏离站点质心的距离，并做模型版本隔离。</td>
+        </tr>
+        <tr>
+          <td><code>QualityNsrPQData</code></td>
+          <td><code>contentEffort</code> · <code>page2vecLq</code><br><code>keto</code> · <code>rhubarb</code></td>
+          <td><span class="tag leak">泄露文档</span></td>
+          <td><strong>单页成色与站内差值</strong>：衡量单页本身的人力投入/低质风险及相对站点的质量偏离，与站点主题先验共同决策。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- CHAPTER 2 -->
+  <section class="chapter" id="ch2">
+    <div class="ch-header">
+      <span class="ch-num">02</span>
+      <h2>第一步：<code>siteChunk</code> 两级切块与冷启动回退机制</h2>
+    </div>
+    <p>在算任何主题向量之前，必须先解决<strong>评估主体边界</strong>问题。如果直接按主域名（eTLD+1）聚合，自媒体开放平台会污染主站，招投标/生活指南等边缘目录也会沾主站光环。</p>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>配图 1 · Google 两级站点切块（siteChunk &amp; secondarySiteChunk）与冷启动回退示意</span>
+        <span class="fig-sub">结合现网真实 Case 拆解</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 960 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: eastmoney.com -->
+          <rect x="10" y="10" width="455" height="298" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2"/>
+          <rect x="10" y="10" width="455" height="32" fill="#F4F6F8" stroke="#CBD3DA" stroke-width="1"/>
+          <text x="24" y="31" font-size="13.5" font-weight="700" fill="#1D1D1A">场景 A：多子域隔离（eastmoney.com）</text>
+
+          <rect x="148" y="58" width="180" height="36" fill="#FFFFFF" stroke="#666B73" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="238" y="81" text-anchor="middle" font-size="13" fill="#666B73">主域 eastmoney.com（不直接聚合）</text>
+
+          <polyline points="238,94 238,116 125,116 125,140" fill="none" stroke="#2F6490" stroke-width="1.5"/>
+          <polygon points="125,140 120,132 130,132" fill="#2F6490"/>
+          <polyline points="238,94 238,116 348,116 348,140" fill="none" stroke="#C00000" stroke-width="1.5"/>
+          <polygon points="348,140 343,132 353,132" fill="#C00000"/>
+
+          <rect x="26" y="142" width="198" height="146" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.4"/>
+          <text x="125" y="166" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6490">Primary siteChunk 1</text>
+          <text x="125" y="188" text-anchor="middle" font-size="12.5" font-family="Consolas,monospace" fill="#1D1D1A">finance.eastmoney.com</text>
+          <line x1="42" y1="202" x2="208" y2="202" stroke="#B6CFE6" stroke-width="1"/>
+          <text x="125" y="224" text-anchor="middle" font-size="12" fill="#1D1D1A">主站专业财经编辑部</text>
+          <text x="125" y="246" text-anchor="middle" font-size="12" font-weight="700" fill="#2F755D">高聚焦 · 保留高站点权威</text>
+          <text x="125" y="268" text-anchor="middle" font-size="11.5" fill="#666B73">不受自媒体软文污染</text>
+
+          <rect x="248" y="142" width="200" height="146" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5"/>
+          <text x="348" y="166" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C00000">Primary siteChunk 2</text>
+          <text x="348" y="188" text-anchor="middle" font-size="12" font-family="Consolas,monospace" fill="#1D1D1A">caifuhao.eastmoney.com</text>
+          <line x1="264" y1="202" x2="432" y2="202" stroke="#E8A5A5" stroke-width="1"/>
+          <text x="348" y="224" text-anchor="middle" font-size="12" fill="#1D1D1A">开放自媒体 / 机构号频道</text>
+          <text x="348" y="246" text-anchor="middle" font-size="12" font-weight="700" fill="#C00000">独立计量 · 截断主域光环</text>
+          <text x="348" y="268" text-anchor="middle" font-size="11.5" fill="#666B73">可进一步按账号切分</text>
+
+          <!-- Right: bjcc.gov.cn -->
+          <rect x="495" y="10" width="455" height="298" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2"/>
+          <rect x="495" y="10" width="455" height="32" fill="#F4F6F8" stroke="#CBD3DA" stroke-width="1"/>
+          <text x="509" y="31" font-size="13.5" font-weight="700" fill="#1D1D1A">场景 B：同 host 下目录切块与冷启动回退</text>
+
+          <rect x="615" y="56" width="215" height="38" fill="#FFFFFF" stroke="#2F6490" stroke-width="1.4"/>
+          <text x="722" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6490">Primary: www.bjcc.gov.cn</text>
+
+          <polyline points="722,94 722,116 576,116 576,140" fill="none" stroke="#2F755D" stroke-width="1.5"/>
+          <polygon points="576,140 571,132 581,132" fill="#2F755D"/>
+          <line x1="722" y1="94" x2="722" y2="140" stroke="#C00000" stroke-width="1.5"/>
+          <polygon points="722,140 717,132 727,132" fill="#C00000"/>
+          <polyline points="722,94 722,116 868,116 868,140" fill="none" stroke="#9E6C18" stroke-width="1.5"/>
+          <polygon points="868,140 863,132 873,132" fill="#9E6C18"/>
+
+          <rect x="510" y="142" width="132" height="146" fill="#E8F4EE" stroke="#2F755D" stroke-width="1.3"/>
+          <text x="576" y="165" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2F755D">核心党建目录</text>
+          <text x="576" y="185" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#1D1D1A">/djgz/ /zcwj/</text>
+          <text x="576" y="214" text-anchor="middle" font-size="11.5" fill="#1D1D1A">页数充足</text>
+          <text x="576" y="236" text-anchor="middle" font-size="11.5" fill="#1D1D1A">与主站质心一致</text>
+          <text x="576" y="264" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2F755D">享满额政务权威</text>
+
+          <rect x="656" y="142" width="132" height="146" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5"/>
+          <text x="722" y="165" text-anchor="middle" font-size="12.5" font-weight="700" fill="#C00000">异质次级块</text>
+          <text x="722" y="185" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#1D1D1A">/shzn/ /zfcg/</text>
+          <text x="722" y="214" text-anchor="middle" font-size="11.5" fill="#1D1D1A">页数 ≥ 200 且</text>
+          <text x="722" y="236" text-anchor="middle" font-size="11.5" fill="#C00000" font-weight="700">子质心严重漂移</text>
+          <text x="722" y="264" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">剥离 ow/adc 特权</text>
+
+          <rect x="802" y="142" width="132" height="146" fill="#FFF4DC" stroke="#9E6C18" stroke-width="1.3"/>
+          <text x="868" y="165" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9E6C18">新建小目录</text>
+          <text x="868" y="185" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#1D1D1A">/topic_2026/</text>
+          <text x="868" y="214" text-anchor="middle" font-size="11.5" fill="#1D1D1A">页数 &lt; 200</text>
+          <text x="868" y="236" text-anchor="middle" font-size="11.5" fill="#9E6C18" font-weight="700">触发 Fallback</text>
+          <text x="868" y="264" text-anchor="middle" font-size="11.5" fill="#666B73">回退继承父级 host</text>
+
+          <!-- Dashed fallback arrow back up -->
+          <path d="M 926 142 C 942 108, 912 75, 836 75" fill="none" stroke="#9E6C18" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <polygon points="834,75 842,71 842,79" fill="#9E6C18"/>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>工程要点</strong>：自动切块只对“页数达标（如 ≥200 页）且子质心明显偏离主站”的目录生效；小目录通过 <code>fallbackPatternKey</code> 回退父级，避免样本稀疏导致噪声爆炸。</div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 3 -->
+  <section class="chapter" id="ch3">
+    <div class="ch-header">
+      <span class="ch-num">03</span>
+      <h2>第二步：多 Chunk 单页向量构造与“去各向异性”中心化</h2>
+    </div>
+    <p>Google 离线流水线最昂贵的一步是全库跑编码器产 <code>pageEmbedding</code>。而我们库里<strong>已经现成具备每个网页多个 300 字 Chunk 的 Embedding</strong>（<span class="math-inline"><span class="mi">c</span><sub>0</sub>, <span class="mi">c</span><sub>1</sub>, …, <span class="mi">c</span><sub><span class="mi">M</span>&minus;1</sub></span>），可以直接跳过 GPU 编码环节。但落地前必须跨过<strong>两个实战暗坑</strong>：</p>
+    <ol>
+      <li><strong>暗坑 1（页脚/广告 Chunk 污染）</strong>：如果把一页全部 Chunk 等权求平均，末尾块里全站相同的“版权声明、免责声明、相关推荐、底部广告”会给所有页面注入相同向量分量，制造<strong>虚假高聚焦度</strong>。</li>
+      <li><strong>暗坑 2（检索向量的各向异性 Anisotropy）</strong>：稠密检索/RAG 双塔产出的向量普遍挤在单位球面的一个窄圆锥里，导致任意两篇无关中文网页的余弦相似度基线也在 <code>0.55~0.65</code>，综合门户与垂直站的聚焦度会挤在 <code>0.78 vs 0.88</code> 难以拉开。</li>
+    </ol>
+
+    <div class="eq-card">
+      <div class="eq-title">
+        <span>公式 1 · 头部位置衰减加权 + 全库减均值中心化（零新增 GPU）</span>
+        <span class="tag eng">工程推演</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mi">e</span><sub>raw,<span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="mrm">norm</span><span>(</span>
+          <span>0.5</span><span class="mi">c</span><sub><span class="mi">i</span>,0</sub>
+          <span>+</span>
+          <span>0.3</span><span class="mi">c</span><sub><span class="mi">i</span>,1</sub>
+          <span>+</span>
+          <span>0.2</span><span class="mi">c</span><sub><span class="mi">i</span>,2</sub>
+          <span>)</span>
+        </span>
+        <span style="color:#AEB8C0;font-size:20px;">｜</span>
+        <span class="math">
+          <span class="mtilde">e</span><sub><span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mi">e</span><sub>raw,<span class="mi">i</span></sub> <span>&minus;</span> <span class="mi">&mu;</span><sub>global</sub></span>
+            <span class="den"><span class="norm"><span class="norm-bar">||</span><span class="mi">e</span><sub>raw,<span class="mi">i</span></sub> <span>&minus;</span> <span class="mi">&mu;</span><sub>global</sub><span class="norm-bar">||</span><sub>2</sub></span></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>说明</strong>：① 仅取前 2–3 个 Chunk（覆盖前 600–900 字，若页数不足则按已有块重归一化），避开末尾页脚噪声；② <span class="math-inline"><span class="mi">&mu;</span><sub>global</sub></span> 为全库随机抽 10 万篇干净正文页的均值向量；③ <strong>重要分离原则</strong>：中心化向量 <span class="math-inline"><span class="mtilde">e</span><sub><span class="mi">i</span></sub></span> 专用于 Doc-to-Doc 几何计算（聚焦度与离题度），而在线精排匹配 <code>query_vec</code> 时，KV 表需同时保留未减均值的原始质心 <span class="math-inline"><span class="mi">C</span><sub><span class="mi">k</span></sub><sup>raw</sup></span> 以维持同空间对齐！
+      </div>
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>配图 2 · 头部位置衰减去噪（左）与全库减均值消除各向异性（右）原理图</span>
+        <span class="fig-sub">决定区分度上限的两个最关键预处理</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 960 285" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: Multi-chunk weighting -->
+          <rect x="8" y="8" width="462" height="268" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2"/>
+          <text x="24" y="32" font-size="13.5" font-weight="700" fill="#1D1D1A">① 一页多 Chunk 头部位置衰减加权</text>
+
+          <rect x="26" y="50" width="250" height="36" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5"/>
+          <text x="38" y="73" font-size="12.5" font-weight="700" fill="#C00000">Chunk 0（标题 + 导语，~300字）</text>
+          <text x="300" y="73" font-size="13" font-weight="700" font-family="Consolas,monospace" fill="#C00000">w₀ = 0.50</text>
+
+          <rect x="26" y="96" width="250" height="34" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.2"/>
+          <text x="38" y="118" font-size="12.5" fill="#1D1D1A">Chunk 1（核心正文上段）</text>
+          <text x="300" y="118" font-size="13" font-weight="700" font-family="Consolas,monospace" fill="#2F6490">w₁ = 0.30</text>
+
+          <rect x="26" y="140" width="250" height="34" fill="#E8F4EE" stroke="#2F755D" stroke-width="1.2"/>
+          <text x="38" y="162" font-size="12.5" fill="#1D1D1A">Chunk 2（核心正文中段）</text>
+          <text x="300" y="162" font-size="13" font-weight="700" font-family="Consolas,monospace" fill="#2F755D">w₂ = 0.20</text>
+
+          <rect x="26" y="184" width="250" height="32" fill="#F4F6F8" stroke="#AEB8C0" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="38" y="205" font-size="12" fill="#666B73">Chunk 3 … 延伸内容（跳过）</text>
+          <text x="300" y="205" font-size="12" font-family="Consolas,monospace" fill="#666B73">w = 0</text>
+
+          <rect x="26" y="226" width="250" height="34" fill="#F4F6F8" stroke="#C00000" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="38" y="248" font-size="12" fill="#9E6C18">末尾 Chunk（免责/页脚/尾广）</text>
+          <text x="300" y="248" font-size="12" font-weight="700" fill="#C00000">剔除（防伪聚焦）</text>
+          <line x1="26" y1="226" x2="276" y2="260" stroke="#C00000" stroke-width="1" opacity="0.45"/>
+
+          <!-- Right: Anisotropy mean-centering -->
+          <rect x="490" y="8" width="462" height="268" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2"/>
+          <text x="506" y="32" font-size="13.5" font-weight="700" fill="#1D1D1A">② 减全网均值 μ_global：撑开退化的窄圆锥</text>
+
+          <!-- Before circle -->
+          <circle cx="600" cy="154" r="78" fill="#FFFFFF" stroke="#CBD3DA" stroke-width="1.2"/>
+          <path d="M 600 154 L 645 90 A 78 78 0 0 1 674 130 Z" fill="#FFF4DC" stroke="#9E6C18" stroke-width="1.2"/>
+          <line x1="600" y1="154" x2="652" y2="100" stroke="#2F6490" stroke-width="1.6"/>
+          <line x1="600" y1="154" x2="665" y2="118" stroke="#C00000" stroke-width="1.6"/>
+          <line x1="600" y1="154" x2="668" y2="132" stroke="#2F755D" stroke-width="1.6"/>
+          <circle cx="661" cy="116" r="4" fill="#9E6C18"/>
+          <text x="600" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#9E6C18">原始检索空间（窄圆锥）</text>
+          <text x="600" y="252" text-anchor="middle" font-size="11.5" fill="#666B73">无关页 cos ≈ 0.60（挤在一起）</text>
+
+          <!-- Arrow between circles -->
+          <line x1="690" y1="154" x2="740" y2="154" stroke="#C00000" stroke-width="2"/>
+          <polygon points="742,154 732,149 732,159" fill="#C00000"/>
+          <text x="715" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">− μ_global</text>
+
+          <!-- After circle -->
+          <circle cx="842" cy="154" r="78" fill="#FFFFFF" stroke="#2F6490" stroke-width="1.4"/>
+          <circle cx="842" cy="154" r="3.5" fill="#1D1D1A"/>
+          <line x1="842" y1="154" x2="886" y2="90" stroke="#2F6490" stroke-width="1.8"/>
+          <line x1="842" y1="154" x2="778" y2="112" stroke="#C00000" stroke-width="1.8"/>
+          <line x1="842" y1="154" x2="896" y2="206" stroke="#2F755D" stroke-width="1.8"/>
+          <line x1="842" y1="154" x2="796" y2="216" stroke="#666B73" stroke-width="1.5"/>
+          <text x="842" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#2F755D">中心化后（撑满单位球面）</text>
+          <text x="842" y="252" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2F755D">无关页 cos ≈ 0.00（区分度暴涨）</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>彩蛋信号</strong>：如果单页最后一个 Chunk 相对头部 Chunk 的余弦距离异常增大，往往意味着“前面讲知识、结尾突然卖产品”的软文结构，可顺带作为辅助推广特征。</div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 -->
+  <section class="chapter" id="ch4">
+    <div class="ch-header">
+      <span class="ch-num">04</span>
+      <h2>第三步：零超参球面聚焦度 <code>siteFocusScore</code> 与相对离题倍数 <code>z</code></h2>
+    </div>
+    <p>此前 10 万站实验用 <strong>DBSCAN 聚类取离群点比例</strong> 之所以不准，是因为高维文本向量的距离高度集中，全局半径 <code>eps</code> 稍微波动 <code>0.03</code> 就会让离群率剧烈跳变，且高校官网（学科宽）与天气站（主题窄）天然不能共用同一个 <code>eps</code>。</p>
+    <p>改用单位球面上的<strong>连续无阈值几何统计量</strong>，可以彻底告别调参：</p>
+
+    <div class="eq-card">
+      <div class="eq-title">
+        <span>公式 2 · 站点质心、零超参球面聚焦度（含小站贝叶斯平滑）与相对离题倍数</span>
+        <span class="tag eng">核心数学定义</span>
+      </div>
+      <div class="eq-row" style="margin-bottom:12px;">
+        <span class="math">
+          <span class="mbar">v</span><sub><span class="mi">s</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num">
+              <span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span> &isin; <span class="mi">s</span></span></span>
+              <span class="mi">w</span><sub><span class="mi">i</span></sub><span class="mtilde">e</span><sub><span class="mi">i</span></sub>
+            </span>
+            <span class="den">
+              <span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span> &isin; <span class="mi">s</span></span></span>
+              <span class="mi">w</span><sub><span class="mi">i</span></sub>
+            </span>
+          </span>
+        </span>
+        <span style="color:#AEB8C0;font-size:18px;">,</span>
+        <span class="math">
+          <span class="mi">e</span><sub>site</sub><span>(</span><span class="mi">s</span><span>)</span>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mbar">v</span><sub><span class="mi">s</span></sub></span>
+            <span class="den"><span class="norm"><span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub></span></span>
+          </span>
+        </span>
+        <span style="color:#AEB8C0;font-size:18px;">,</span>
+        <span class="math">
+          <span class="mrm">raw_focus</span><span>(</span><span class="mi">s</span><span>)</span>
+          <span>=</span>
+          <span class="norm"><span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub></span>
+          <span>&isin;</span>
+          <span>[0, 1]</span>
+        </span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mrm">siteFocusScore</span><span>(</span><span class="mi">s</span><span>)</span>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mi">n</span><sub><span class="mi">s</span></sub></span>
+            <span class="den"><span class="mi">n</span><sub><span class="mi">s</span></sub> <span>+</span> <span class="mi">m</span></span>
+          </span>
+          <span>&middot;</span>
+          <span class="mrm">raw_focus</span><span>(</span><span class="mi">s</span><span>)</span>
+          <span>+</span>
+          <span class="frac">
+            <span class="num"><span class="mi">m</span></span>
+            <span class="den"><span class="mi">n</span><sub><span class="mi">s</span></sub> <span>+</span> <span class="mi">m</span></span>
+          </span>
+          <span>&middot;</span>
+          <span class="mi">&mu;</span><sub>0</sub>
+        </span>
+        <span style="color:#AEB8C0;font-size:18px;">｜</span>
+        <span class="math">
+          <span class="mi">z</span><sub><span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num">1 <span>&minus;</span> <span class="mrm">cos</span><span>(</span><span class="mtilde">e</span><sub><span class="mi">i</span></sub>, <span class="mi">e</span><sub>site</sub><span>)</span></span>
+            <span class="den"><span class="mi">R</span><sub><span class="mi">s</span></sub> <span>+</span> <span class="mi">&epsilon;</span></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>几何直觉</strong>：① 单位向量越指向同一个方向，未归一化平均向量模长 <span class="math-inline">||<span class="mbar">v</span><sub><span class="mi">s</span></sub>||<sub>2</sub></span> 越接近 1（在数学上严格等于页面到质心的加权平均余弦相似度），<strong>零超参且时间复杂度 O(n)</strong>；② <span class="math-inline"><span class="mi">m</span> &approx; 30</span> 为小站贝叶斯平滑常数，防止只有 3 页的小站虚拿满聚焦分；③ <span class="math-inline"><span class="mi">R</span><sub><span class="mi">s</span></sub></span> 为站点内页面余弦距离的 P80 分位数（或均方根 RMS，P80 更抗脏页干扰），<span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub></span> 衡量本页超出该站自身正常宽度的倍数。
+      </div>
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>配图 3 · 为何相对偏离倍数 zᵢ 能同时做到“严打垂直站跨界、绝不误伤综合门户”</span>
+        <span class="fig-sub">对比 DBSCAN 全局硬阈值的致命缺陷</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 960 280" xmlns="http://www.w3.org/2000/svg">
+          <!-- Panel 1: Vertical Gov Site -->
+          <rect x="8" y="8" width="302" height="264" fill="#FAFBFD" stroke="#C00000" stroke-width="1.4"/>
+          <text x="159" y="30" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C00000">垂直政务站（bjcc.gov.cn）</text>
+          <circle cx="115" cy="138" r="44" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="115" cy="138" r="5.5" fill="#C00000"/>
+          <circle cx="98" cy="126" r="3.5" fill="#1D1D1A"/>
+          <circle cx="132" cy="128" r="3.5" fill="#1D1D1A"/>
+          <circle cx="105" cy="154" r="3.5" fill="#1D1D1A"/>
+          <circle cx="129" cy="150" r="3.5" fill="#1D1D1A"/>
+          <text x="115" y="198" text-anchor="middle" font-size="11.5" fill="#666B73">Rₛ = 0.15 · Focus = 0.85</text>
+
+          <line x1="115" y1="138" x2="258" y2="86" stroke="#C00000" stroke-width="1.6" stroke-dasharray="4,3"/>
+          <circle cx="258" cy="86" r="6.5" fill="#FFFFFF" stroke="#C00000" stroke-width="2.4"/>
+          <rect x="196" y="48" width="104" height="26" fill="#FFFFFF" stroke="#C00000" stroke-width="1"/>
+          <text x="248" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#C00000">枸杞护肝 (dᵢ=0.75)</text>
+
+          <rect x="24" y="218" width="270" height="40" fill="#FDF2F2" stroke="#C00000" stroke-width="1"/>
+          <text x="159" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#C00000">zᵢ = 0.75 / (0.15+0.05) = 3.75 → 拦截!</text>
+
+          <!-- Panel 2: General Portal -->
+          <rect x="329" y="8" width="302" height="264" fill="#FAFBFD" stroke="#2F6490" stroke-width="1.3"/>
+          <text x="480" y="30" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6490">综合新闻门户（新华 / 腾讯）</text>
+          <circle cx="480" cy="130" r="68" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <circle cx="480" cy="130" r="5" fill="#2F6490"/>
+          <circle cx="436" cy="100" r="3.5" fill="#666B73"/>
+          <circle cx="524" cy="96" r="3.5" fill="#666B73"/>
+          <circle cx="442" cy="166" r="3.5" fill="#666B73"/>
+          <circle cx="522" cy="162" r="3.5" fill="#666B73"/>
+          <circle cx="516" cy="124" r="6" fill="#2F755D"/>
+          <text x="480" y="211" text-anchor="middle" font-size="11.5" fill="#666B73">Rₛ = 0.55 · Focus = 0.35 · 单页 dᵢ = 0.52</text>
+
+          <rect x="345" y="218" width="270" height="40" fill="#E8F4EE" stroke="#2F755D" stroke-width="1"/>
+          <text x="480" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#2F755D">zᵢ = 0.52 / (0.55+0.05) = 0.87 → 安全放行</text>
+
+          <!-- Panel 3: Why DBSCAN fails -->
+          <rect x="650" y="8" width="302" height="264" fill="#FAFBFD" stroke="#9E6C18" stroke-width="1.2"/>
+          <text x="801" y="30" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9E6C18">对比：为何 DBSCAN 全局 eps 必然失效</text>
+          <text x="668" y="64" font-size="12.5" font-weight="700" fill="#1D1D1A">1. 半径写死太小（eps = 0.20）：</text>
+          <text x="668" y="86" font-size="12" fill="#666B73">高校官网跨文理工医，80% 正当页被判离群！</text>
+          <text x="668" y="120" font-size="12.5" font-weight="700" fill="#1D1D1A">2. 半径写死太大（eps = 0.45）：</text>
+          <text x="668" y="142" font-size="12" fill="#666B73">垂直政务站的跨界文章全被并进主簇漏抓！</text>
+          <text x="668" y="176" font-size="12.5" font-weight="700" fill="#1D1D1A">3. 站内页数悬殊（1000页 vs 30页）：</text>
+          <text x="668" y="198" font-size="12" fill="#666B73">min_samples 无法同时适配大站与长尾小站。</text>
+          <rect x="666" y="218" width="270" height="40" fill="#FFF4DC" stroke="#9E6C18" stroke-width="1"/>
+          <text x="801" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9E6C18">结论：用相对半径 zᵢ 自适应每站宽度</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>策略红线</strong>：<code>siteFocusScore</code> 绝不单独加分！对不知名垂直小站（低 <code>sr</code> + 高聚焦），严防误捧垂直贷款/AI 农场站，仅当单页内容高质量且非推广时给有封顶的小幅加分。</div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5 -->
+  <section class="chapter" id="ch5">
+    <div class="ch-header">
+      <span class="ch-num">05</span>
+      <h2>第四步：带权多主题簇解决“单质心塌缩”与在线 Query 匹配</h2>
+    </div>
+    <p>单质心模型对垂直站极其好用，但遇到<strong>双主业或综合大站</strong>（例如同时深耕“财经”与“汽车”的媒体）时，平均向量会落在两个主题之间的空白区（单质心塌缩）。同时，我们 1.0 方案里把 10~20 个无权词拼在一起算相似度，也会丢失<strong>95% 专注 vs 6% 顺带</strong>的占比差异。</p>
+    <p><strong>2.0 工程补丁</strong>：对页数充足（如 <span class="math-inline"><span class="mi">n</span><sub><span class="mi">s</span></sub> &ge; 100</span>）且非纯单峰的站点，在抽样向量上跑极轻量球面 K-Means（<span class="math-inline"><span class="mi">K</span> &isin; {1, 2, 3, 4, 5}</span> 自适应），产出主簇中心与<strong>真实页面占比</strong> <span class="math-inline">{(<span class="mi">C</span><sub><span class="mi">k</span></sub>, <span class="mi">&pi;</span><sub><span class="mi">k</span></sub>)}</span>，同时：</p>
+    <ul>
+      <li><strong>自动裁剪噪声小簇</strong>：占比 &lt; 5% 的边缘栏目（如党建网里占 3% 的“健康生活”栏）直接剔除出站点主业；</li>
+      <li><strong>免 LLM 产出可读标签</strong>：取每个主簇内高频且高站点级 IDF 的 Top-3 <code>mdc</code> 词并附真实占比 <span class="math-inline"><span class="mi">&pi;</span><sub><span class="mi">k</span></sub></span>，省去千万站 LLM 总结费；</li>
+      <li><strong>在线精排加权最大匹配</strong>：直接用同空间 <code>query_vec</code> 对齐各簇的原始质心 <span class="math-inline"><span class="mi">C</span><sub><span class="mi">k</span></sub><sup>raw</sup></span>：</li>
+    </ul>
+
+    <div class="eq-card">
+      <div class="eq-title">
+        <span>公式 3 · 在线精排带权多簇主题匹配（兼顾“有没有”与“够不够专”）</span>
+        <span class="tag eng">升级 1.0 在线匹配</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mrm">TopicalMatch</span><span>(</span><span class="mi">q</span>, <span class="mi">s</span><span>)</span>
+          <span>=</span>
+          <span class="sum-op"><span class="sup">&nbsp;</span><span class="sym" style="font-size:19px;font-weight:700;">max</span><span class="sub"><span class="mi">k</span> = 1…<span class="mi">K</span></span></span>
+          <span>(</span>
+          <span class="mi">&pi;</span><sub><span class="mi">k</span></sub><sup><span class="mi">&alpha;</span></sup>
+          <span>&middot;</span>
+          <span class="mrm">cos</span><span>(</span><span class="mi">e</span><sub><span class="mi">q</span></sub>, <span class="mi">C</span><sub><span class="mi">k</span></sub><sup>raw</sup><span>)</span>
+          <span>)</span>
+          <span style="margin-left:14px;font-size:15px;color:#666B73;">(<span class="mi">&alpha;</span> &approx; 0.3 ~ 0.5)</span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>实战算例（Query：“协和肝病治疗指南”，假设 <span class="math-inline"><span class="mi">&alpha;</span> = 0.4</span>，两站医疗簇语义相似度均为 0.85）</strong>：<br>
+        • <strong>协和医院官网</strong>（医疗簇占比 <span class="math-inline"><span class="mi">&pi;</span> = 0.95</span>）：<span class="math-inline">0.95<sup>0.4</sup> &times; 0.85 = 0.98 &times; 0.85 = <strong>0.833</strong></span><br>
+        • <strong>某综合新闻门户</strong>（医疗簇占比 <span class="math-inline"><span class="mi">&pi;</span> = 0.06</span>）：<span class="math-inline">0.06<sup>0.4</sup> &times; 0.85 = 0.32 &times; 0.85 = <strong>0.272</strong></span>（自动拉开 <strong>3 倍</strong>差距！）
+      </div>
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>配图 4 · 单质心塌缩（左） vs 带权多主题簇 + 噪声小簇裁剪（右）</span>
+        <span class="fig-sub">同时解决综合大站失真与“党建夹健康”词表混入</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: Single centroid collapse -->
+          <rect x="8" y="8" width="456" height="234" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2"/>
+          <text x="24" y="32" font-size="13.5" font-weight="700" fill="#666B73">单质心缺陷：双主业大站平均向量落在空白区</text>
+
+          <circle cx="130" cy="134" r="52" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <text x="130" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6490">财经 55%</text>
+
+          <circle cx="342" cy="134" r="46" fill="#E8F4EE" stroke="#2F755D" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <text x="342" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#2F755D">汽车 45%</text>
+
+          <line x1="182" y1="134" x2="296" y2="134" stroke="#C00000" stroke-width="1.4" stroke-dasharray="3,3"/>
+          <circle cx="236" cy="134" r="7" fill="#C00000"/>
+          <rect x="172" y="158" width="136" height="44" fill="#FDF2F2" stroke="#C00000" stroke-width="1.1"/>
+          <text x="240" y="177" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">单质心 e_site</text>
+          <text x="240" y="195" text-anchor="middle" font-size="11" fill="#666B73">既不像财经也不像汽车</text>
+
+          <!-- Right: Weighted multi-cluster + pruning -->
+          <rect x="492" y="8" width="460" height="234" fill="#FAFBFD" stroke="#2F755D" stroke-width="1.3"/>
+          <text x="508" y="32" font-size="13.5" font-weight="700" fill="#2F755D">2.0 带权多簇：保留主业占比 + 裁剪边缘噪声小簇</text>
+
+          <circle cx="604" cy="128" r="58" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.6"/>
+          <circle cx="604" cy="128" r="4.5" fill="#2F6490"/>
+          <text x="604" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6490">C₁ · 财经</text>
+          <text x="604" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2F6490">(π₁ = 0.53)</text>
+          <text x="604" y="156" text-anchor="middle" font-size="10.5" fill="#1D1D1A">股票 / 基金 / 财报</text>
+
+          <circle cx="764" cy="128" r="52" fill="#E8F4EE" stroke="#2F755D" stroke-width="1.6"/>
+          <circle cx="764" cy="128" r="4.5" fill="#2F755D"/>
+          <text x="764" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#2F755D">C₂ · 汽车</text>
+          <text x="764" y="120" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2F755D">(π₂ = 0.44)</text>
+          <text x="764" y="154" text-anchor="middle" font-size="10.5" fill="#1D1D1A">新能源 / 试驾</text>
+
+          <circle cx="894" cy="96" r="22" fill="#FDF2F2" stroke="#C00000" stroke-width="1.2" stroke-dasharray="3,3"/>
+          <text x="894" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="#C00000">3%</text>
+          <line x1="874" y1="78" x2="914" y2="114" stroke="#C00000" stroke-width="1.6"/>
+          <text x="888" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#C00000">边缘养生栏</text>
+          <text x="888" y="154" text-anchor="middle" font-size="10.5" fill="#666B73">(&lt;5% 自动裁剪)</text>
+
+          <rect x="514" y="196" width="416" height="32" fill="#FFFFFF" stroke="#CBD3DA" stroke-width="1"/>
+          <text x="722" y="216" text-anchor="middle" font-size="11.8" fill="#1D1D1A">注：医疗/金融/法律/政务高危主题再叠加 <tspan font-weight="700" fill="#C00000">YMYL 机构资质矩阵</tspan> 兜底</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6 -->
+  <section class="chapter" id="ch6">
+    <div class="ch-header">
+      <span class="ch-num">06</span>
+      <h2>第五步：十亿级网页库下的 Spark 防倾斜与快慢双轨流水线</h2>
+    </div>
+    <p>把上面公式放进十亿级网页库跑批时，真正的工程生死线在于<strong>防止头部千万页大站把 Spark Executor 打爆（Data Skew）</strong>，以及<strong>不在每日增量建库时重算全站质心</strong>。</p>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>配图 5 · 十亿级网页库端到端架构：Map 端加盐水塘抽样 + 快慢双轨解耦</span>
+        <span class="fig-sub">全网千万 siteChunk 压缩后仅 ~GB 级，可常驻内存 Broadcast Join</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 960 365" xmlns="http://www.w3.org/2000/svg">
+          <!-- SLOW TRACK -->
+          <rect x="8" y="8" width="944" height="162" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2" stroke-dasharray="5,4"/>
+          <text x="22" y="30" font-size="12.5" font-weight="700" font-family="Consolas,monospace" fill="#666B73">SLOW TRACK · 周期离线扫库（Spark CPU · T+7 / T+30）</text>
+
+          <rect x="22" y="46" width="204" height="106" fill="#FFFFFF" stroke="#AEB8C0" stroke-width="1.3"/>
+          <text x="124" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#1D1D1A">1. 全量入库表清洗</text>
+          <text x="124" y="92" text-anchor="middle" font-size="11.5" fill="#666B73">过滤 pc 列表/首页/翻页</text>
+          <text x="124" y="112" text-anchor="middle" font-size="11.5" fill="#666B73">pureTextLen ≥ 200</text>
+          <text x="124" y="134" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2F6490">映射 siteChunk</text>
+
+          <line x1="226" y1="99" x2="254" y2="99" stroke="#1D1D1A" stroke-width="1.6"/>
+          <polygon points="256,99 247,94 247,104" fill="#1D1D1A"/>
+
+          <rect x="258" y="46" width="214" height="106" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.4"/>
+          <text x="365" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6490">2. Map 端加盐水塘抽样</text>
+          <text x="365" y="92" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#1D1D1A">key = chunk + hash%100</text>
+          <text x="365" y="112" text-anchor="middle" font-size="11.5" fill="#1D1D1A">每桶最多留 50 篇（总≤5k）</text>
+          <text x="365" y="134" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">彻底消灭大站 Shuffle 倾斜</text>
+
+          <line x1="472" y1="99" x2="500" y2="99" stroke="#1D1D1A" stroke-width="1.6"/>
+          <polygon points="502,99 493,94 493,104" fill="#1D1D1A"/>
+
+          <rect x="504" y="46" width="206" height="106" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5"/>
+          <text x="607" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#C00000">3. 几何聚合 + K-Means</text>
+          <text x="607" y="92" text-anchor="middle" font-size="11.5" fill="#1D1D1A">头部加权 + 减 μ_global</text>
+          <text x="607" y="112" text-anchor="middle" font-size="11.5" fill="#1D1D1A">算 focus(平滑) / P80 半径</text>
+          <text x="607" y="134" text-anchor="middle" font-size="11.5" fill="#666B73">抽高 IDF Top-3 mdc 标签</text>
+
+          <line x1="710" y1="99" x2="738" y2="99" stroke="#C00000" stroke-width="1.6"/>
+          <polygon points="740,99 731,94 731,104" fill="#C00000"/>
+
+          <rect x="742" y="46" width="194" height="106" fill="#FFF4DC" stroke="#9E6C18" stroke-width="1.5"/>
+          <text x="839" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#9E6C18">统一站点主题 KV 表</text>
+          <text x="839" y="92" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#1D1D1A">site_vec_centered(int8)</text>
+          <text x="839" y="110" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#1D1D1A">clusters[(C_raw, π_k)]</text>
+          <text x="839" y="128" text-anchor="middle" font-size="11" font-family="Consolas,monospace" fill="#1D1D1A">focus | R_s | versionId</text>
+          <text x="839" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9E6C18">千万 chunk ≈ 12GB</text>
+
+          <!-- Clean gap routing bus at y=190 -->
+          <polyline points="839,152 839,190 124,190 124,226" fill="none" stroke="#C00000" stroke-width="1.6"/>
+          <polygon points="124,228 119,219 129,219" fill="#C00000"/>
+          <line x1="364" y1="190" x2="364" y2="226" stroke="#2F6490" stroke-width="1.6"/>
+          <polygon points="364,228 359,219 369,219" fill="#2F6490"/>
+          <line x1="604" y1="190" x2="604" y2="226" stroke="#2F755D" stroke-width="1.6"/>
+          <polygon points="604,228 599,219 609,219" fill="#2F755D"/>
+          <line x1="839" y1="190" x2="839" y2="226" stroke="#666B73" stroke-width="1.6"/>
+          <polygon points="839,228 834,219 844,219" fill="#666B73"/>
+
+          <!-- FAST TRACK / CONSUMERS -->
+          <rect x="8" y="210" width="944" height="146" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2" stroke-dasharray="5,4"/>
+
+          <rect x="22" y="228" width="204" height="92" fill="#FFFFFF" stroke="#C00000" stroke-width="1.6"/>
+          <text x="124" y="252" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C00000">P0 · 静态 NPV（快轨）</text>
+          <text x="124" y="274" text-anchor="middle" font-size="11.5" fill="#1D1D1A">Broadcast Join 微秒点积</text>
+          <text x="124" y="294" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#C00000">Gate: sr × focus × zᵢ</text>
+          <text x="124" y="311" text-anchor="middle" font-size="10.5" fill="#666B73">压大站跨界 / 收紧 adc 特权</text>
+
+          <rect x="262" y="228" width="204" height="92" fill="#E7F1FA" stroke="#2F6490" stroke-width="1.4"/>
+          <text x="364" y="252" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6490">P1 · 在线召回与精排</text>
+          <text x="364" y="274" text-anchor="middle" font-size="11.5" fill="#1D1D1A">同空间直连 query_vec</text>
+          <text x="364" y="294" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#2F6490">max(πₖ^α · cos(e_q,C_raw))</text>
+          <text x="364" y="311" text-anchor="middle" font-size="10.5" fill="#666B73">协和 3 倍拉开综合门户</text>
+
+          <rect x="502" y="228" width="204" height="92" fill="#E8F4EE" stroke="#2F755D" stroke-width="1.4"/>
+          <text x="604" y="252" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F755D">P1–P2 · AI 搜索 / RAG</text>
+          <text x="604" y="274" text-anchor="middle" font-size="11.5" fill="#1D1D1A">重排与引用角标选源</text>
+          <text x="604" y="294" text-anchor="middle" font-size="11.5" fill="#1D1D1A">来源权威 × 主题对口度</text>
+          <text x="604" y="311" text-anchor="middle" font-size="10.5" fill="#666B73">过滤零权威高仿 AI 站群</text>
+
+          <rect x="742" y="228" width="194" height="92" fill="#FFFFFF" stroke="#666B73" stroke-width="1.3"/>
+          <text x="839" y="252" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D1D1A">P2 · 异常目录巡检</text>
+          <text x="839" y="274" text-anchor="middle" font-size="11.5" fill="#1D1D1A">监测子目录质心漂移</text>
+          <text x="839" y="294" text-anchor="middle" font-size="11.5" fill="#1D1D1A">自动发现出租/寄生目录</text>
+          <text x="839" y="311" text-anchor="middle" font-size="10.5" fill="#666B73">低聚焦采集站降频抓取</text>
+
+          <text x="22" y="346" font-size="12" font-weight="700" font-family="Consolas,monospace" fill="#666B73">FAST CONSUMERS · 每日增量建库与在线服务（永不重算全站质心，凭 versionId 双版本原子切换）</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <strong>全量质检红线（每次慢轨扫库完自动卡口）</strong>：若高权威垂直站中 <span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub> &gt; 3</span> 的页面占比相对上期波动超过 ±20%，或聚焦度中位数发生跳变，立即阻断发布——通常是上游 Chunk 向量版本变更导致新旧向量混算所致。
+    </div>
+  </section>
+
+  <!-- CHAPTER 7: 交互模拟器 -->
+  <section class="chapter" id="ch7">
+    <div class="ch-header">
+      <span class="ch-num">07</span>
+      <h2>动手试一试：贝叶斯聚焦度、相对离题度与四象限策略交互模拟器</h2>
+    </div>
+    <p>点击上方预设典型案例，或拖动下方滑块，直观感受这套数学机制如何在<strong>垂直政务跨界、综合门户、不知名垂直小站</strong>等边界场景下自动做出合理判断：</p>
+
+    <div class="sim-box">
+      <div class="presets">
+        <button class="preset-btn active" onclick="applyPreset('bjcc_health', this)">案例 1：党教网发“枸杞护肝”</button>
+        <button class="preset-btn" onclick="applyPreset('bjcc_policy', this)">案例 2：党教网发“本行通知”</button>
+        <button class="preset-btn" onclick="applyPreset('portal', this)">案例 3：综合门户发“普通新闻”</button>
+        <button class="preset-btn" onclick="applyPreset('spam_niche', this)">案例 4：不知名垂直贷款小站</button>
+        <button class="preset-btn" onclick="applyPreset('tiny_site', this)">案例 5：只有 4 页的新建小站</button>
+      </div>
+
+      <div class="sim-grid">
+        <div>
+          <div class="slider-row">
+            <label>站点基础权威 sr (1–100) <span class="val" id="v_sr">98</span></label>
+            <input type="range" id="sr" min="1" max="100" value="98" oninput="updateSim()">
+          </div>
+          <div class="slider-row">
+            <label>站内有效正文页数 n <span class="val" id="v_n">1200</span></label>
+            <input type="range" id="n" min="2" max="2000" value="1200" oninput="updateSim()">
+          </div>
+          <div class="slider-row">
+            <label>原始球面聚焦度 ‖v̄‖₂ (0.10–0.98) <span class="val" id="v_raw">0.87</span></label>
+            <input type="range" id="raw" min="10" max="98" value="87" oninput="updateSim()">
+          </div>
+          <div class="slider-row">
+            <label>站点正常离散半径 Rₛ (0.08–0.75) <span class="val" id="v_rs">0.15</span></label>
+            <input type="range" id="rs" min="8" max="75" value="15" oninput="updateSim()">
+          </div>
+          <div class="slider-row">
+            <label>当前单页余弦距离 dᵢ = 1 − cos (0.02–1.00) <span class="val" id="v_di">0.75</span></label>
+            <input type="range" id="di" min="2" max="100" value="75" oninput="updateSim()">
+          </div>
+        </div>
+
+        <div class="sim-out">
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="k">平滑后 siteFocusScore (m=30, μ₀=0.45)</div>
+              <div class="v" id="out_focus">0.86</div>
+            </div>
+            <div class="kpi">
+              <div class="k">相对离题倍数 zᵢ = dᵢ / (Rₛ + 0.05)</div>
+              <div class="v hot" id="out_z">3.75</div>
+            </div>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="k">所属四象限</div>
+              <div class="v" style="font-size:15px;line-height:1.3;" id="out_quad">高权威 × 高聚焦</div>
+            </div>
+            <div class="kpi">
+              <div class="k">跨界门控强度 (sr/100)·focus·max(0, zᵢ−1.5)</div>
+              <div class="v hot" id="out_gate">1.90</div>
+            </div>
+          </div>
+          <div class="verdict" id="out_verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const PRESETS = {
+    bjcc_health: { sr: 98, n: 1200, raw: 87, rs: 15, di: 75 },
+    bjcc_policy: { sr: 98, n: 1200, raw: 87, rs: 15, di: 12 },
+    portal:      { sr: 92, n: 2000, raw: 35, rs: 55, di: 52 },
+    spam_niche:  { sr: 22, n: 600,  raw: 90, rs: 14, di: 12 },
+    tiny_site:   { sr: 30, n: 4,    raw: 95, rs: 10, di: 60 },
+  };
+
+  function applyPreset(key, btn) {
+    const p = PRESETS[key];
+    document.getElementById('sr').value = p.sr;
+    document.getElementById('n').value = p.n;
+    document.getElementById('raw').value = p.raw;
+    document.getElementById('rs').value = p.rs;
+    document.getElementById('di').value = p.di;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    updateSim();
+  }
+
+  function updateSim() {
+    const sr = Number(document.getElementById('sr').value);
+    const n = Number(document.getElementById('n').value);
+    const raw = Number(document.getElementById('raw').value) / 100;
+    const rs = Number(document.getElementById('rs').value) / 100;
+    const di = Number(document.getElementById('di').value) / 100;
+
+    document.getElementById('v_sr').textContent = sr;
+    document.getElementById('v_n').textContent = n;
+    document.getElementById('v_raw').textContent = raw.toFixed(2);
+    document.getElementById('v_rs').textContent = rs.toFixed(2);
+    document.getElementById('v_di').textContent = di.toFixed(2);
+
+    const m = 30, mu0 = 0.45, eps = 0.05;
+    const focus = (n / (n + m)) * raw + (m / (n + m)) * mu0;
+    const zi = di / (rs + eps);
+    const gate = n < 30 ? 0 : (sr / 100) * focus * Math.max(0, zi - 1.5);
+
+    document.getElementById('out_focus').textContent = focus.toFixed(2);
+    document.getElementById('out_z').textContent = zi.toFixed(2) + '×';
+    document.getElementById('out_gate').textContent = gate.toFixed(2);
+
+    const highAuth = sr >= 65;
+    const highFocus = focus >= 0.62;
+    let quad = (highAuth ? '高权威' : '低权威') + ' × ' + (highFocus ? '高聚焦' : '低聚焦');
+    document.getElementById('out_quad').textContent = quad;
+
+    const vEl = document.getElementById('out_verdict');
+    if (n < 30) {
+      vEl.style.borderLeftColor = '#9E6C18';
+      vEl.innerHTML = '<strong>【小站冷启动保护】</strong>有效页数 n=' + n + ' &lt; 30：贝叶斯平滑已把聚焦度从 ' + raw.toFixed(2) + ' 拉回 ' + focus.toFixed(2) + '，并跳过离题惩罚，防止画像不稳引发误判。';
+    } else if (highAuth && highFocus && zi >= 2.2) {
+      vEl.style.borderLeftColor = '#C00000';
+      vEl.innerHTML = '<strong style="color:#C00000">【触发强跨界拦截】</strong>该站属高权威垂直专家，但当前页飞出正常半径 ' + zi.toFixed(2) + ' 倍（门控强度 ' + gate.toFixed(2) + '）。策略：大幅收敛站点分继承并剥离 ow/adc 白名单特权！';
+    } else if (highAuth && highFocus) {
+      vEl.style.borderLeftColor = '#2F755D';
+      vEl.innerHTML = '<strong style="color:#2F755D">【本行核心页放行】</strong>高权威垂直站发布高度契合主业的内容（zᵢ=' + zi.toFixed(2) + '），正常放行拿满额站点权威。';
+    } else if (highAuth && !highFocus) {
+      vEl.style.borderLeftColor = '#2F6490';
+      vEl.innerHTML = '<strong style="color:#2F6490">【综合大站防误伤放行】</strong>站点聚焦度较低（' + focus.toFixed(2) + '）、正常半径宽（Rₛ=' + rs.toFixed(2) + '），相对偏离 zᵢ=' + zi.toFixed(2) + ' 处于正常范围，静态 NPV 不误伤；在线专业查询由多簇占比 πₖ 区分专精程度。';
+    } else if (!highAuth && highFocus) {
+      vEl.style.borderLeftColor = '#9E6C18';
+      vEl.innerHTML = '<strong style="color:#9E6C18">【低权威垂直小站 · 严防误捧】</strong>绝不因高聚焦直接加高分！仅当单页正文质量/原创度高且无推广意图时，给予有封顶的小幅突破加分；若含商业推广则作为垂直软文/垃圾站重点压制。';
+    } else {
+      vEl.style.borderLeftColor = '#666B73';
+      vEl.innerHTML = '<strong>【泛主题低权威小站】</strong>典型杂货铺/采集站画像，作为负向风险信号降权处理。';
+    }
+  }
+
+  updateSim();
+</script>
+</body>
+</html>
