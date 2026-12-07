@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Google 站点主题体系：搜索工程师深度技术手册（含 AI 搜索全链路应用）</title>
+<style>
+  :root {
+    --brand: #C00000;
+    --brand-soft: #FDF2F2;
+    --ink: #1A1D21;
+    --ink-2: #343A40;
+    --muted: #636B75;
+    --line: #CBD3DA;
+    --line-light: #E6EBEF;
+    --panel: #F4F6F9;
+    --bg: #F8FAFC;
+    --white: #FFFFFF;
+    --blue: #275D8A;
+    --blue-pale: #E8F2FA;
+    --green: #266D55;
+    --green-pale: #E7F4EE;
+    --amber: #9A6710;
+    --amber-pale: #FFF4DB;
+    --purple: #614B8E;
+    --purple-pale: #F0EBF8;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --math-font: 'STIX Two Math', 'Cambria Math', 'Times New Roman', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.72;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 顶部固定导航 ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.97);
+    border-bottom: 2px solid var(--brand);
+    padding: 9px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 13.8px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .topbar-badge {
+    background: var(--brand);
+    color: #FFF;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+  .topbar-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .topbar-nav a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .topbar-nav a:hover { color: var(--brand); }
+
+  /* ===== 主容器 ===== */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 24px 80px;
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--brand);
+    padding: 30px 34px 26px;
+    margin-bottom: 24px;
+  }
+  .hero-kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--brand);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: 29px;
+    line-height: 1.28;
+    color: var(--ink);
+  }
+  .hero-sub {
+    margin: 0 0 16px;
+    font-size: 15.2px;
+    color: var(--muted);
+  }
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-light);
+    font-size: 12.5px;
+    color: var(--muted);
+    align-items: center;
+  }
+
+  /* ===== 章节 ===== */
+  section.ch {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 26px 32px 28px;
+    margin-bottom: 24px;
+  }
+  .ch-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 1.8px solid var(--ink);
+    padding-bottom: 9px;
+    margin-bottom: 16px;
+  }
+  .ch-num {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--brand);
+  }
+  .ch-head h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--brand);
+    margin: 22px 0 9px;
+    padding-left: 9px;
+    border-left: 3px solid var(--brand);
+  }
+  h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 14px 0 6px;
+  }
+  p { margin: 7px 0 11px; color: var(--ink-2); }
+  ul, ol { margin: 7px 0 13px; padding-left: 22px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--panel);
+    color: #111827;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--line-light);
+  }
+  .hl { color: var(--brand); font-weight: 700; }
+
+  /* ===== 来源分级标签 ===== */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tag.official { background: var(--blue-pale); color: var(--blue); border: 1px solid var(--blue); }
+  .tag.trial { background: var(--green-pale); color: var(--green); border: 1px solid var(--green); }
+  .tag.leak { background: var(--amber-pale); color: var(--amber); border: 1px solid var(--amber); }
+  .tag.eng { background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand); }
+  .tag.paper { background: var(--purple-pale); color: var(--purple); border: 1px solid var(--purple); }
+
+  /* ===== 警示与工程注记 ===== */
+  .callout {
+    background: var(--panel);
+    border-left: 4px solid var(--brand);
+    padding: 12px 16px;
+    margin: 14px 0 16px;
+    font-size: 14.2px;
+    color: var(--ink);
+    line-height: 1.62;
+  }
+  .callout.blue { background: var(--blue-pale); border-left-color: var(--blue); }
+  .callout.amber { background: var(--amber-pale); border-left-color: var(--amber); }
+  .callout.green { background: var(--green-pale); border-left-color: var(--green); }
+
+  /* ===== 纯 HTML/CSS 印刷级零乱码数学公式 ===== */
+  .eq-card {
+    background: #F9FBFD;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    padding: 14px 18px;
+    margin: 14px 0 16px;
+    overflow-x: auto;
+  }
+  .eq-card.blue { border-left-color: var(--blue); }
+  .eq-card.green { border-left-color: var(--green); }
+  .eq-head {
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 4px 0;
+  }
+  .math {
+    font-family: var(--math-font);
+    font-size: 18.5px;
+    color: #111111;
+    display: inline-block;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .math-sm { font-size: 16.5px; }
+  .math-inline {
+    font-family: var(--math-font);
+    font-size: 16px;
+    color: #111111;
+    white-space: nowrap;
+  }
+  .mi { font-style: italic; }
+  .mrm { font-style: normal; font-family: var(--math-font); }
+  .mbf { font-weight: 700; font-style: normal; }
+  .mbar {
+    display: inline-block;
+    border-top: 1.4px solid #111111;
+    line-height: 1.05;
+    padding-top: 1px;
+    font-style: italic;
+  }
+  .mhat {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+    line-height: 1.05;
+  }
+  .mhat::before {
+    content: "^";
+    position: absolute;
+    top: -0.24em;
+    left: 54%;
+    transform: translateX(-50%);
+    font-style: normal;
+    font-size: 0.72em;
+    line-height: 1;
+  }
+  .mhat.cap::before {
+    top: -0.46em;
+  }
+  .mtilde {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+    line-height: 1.05;
+  }
+  .mtilde::before {
+    content: "~";
+    position: absolute;
+    top: -0.15em;
+    left: 54%;
+    transform: translateX(-50%);
+    font-style: normal;
+    font-size: 0.76em;
+    line-height: 1;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-size: 0.90em;
+  }
+  .frac .num {
+    padding: 0 7px 4px;
+    border-bottom: 1.35px solid #111111;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .frac .den {
+    padding: 6px 7px 0;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .sum-op {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 3px;
+    vertical-align: middle;
+  }
+  .sum-op .sup { font-size: 11px; margin-bottom: 1px; }
+  .sum-op .sym { font-size: 23px; line-height: 0.9; font-style: normal; }
+  .sum-op .sub { font-size: 11px; margin-top: 2px; }
+  .norm-bar {
+    font-style: normal;
+    letter-spacing: -2px;
+    margin: 0 3px 0 1px;
+  }
+  .eq-note {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-size: 13.3px;
+    color: var(--muted);
+    line-height: 1.58;
+  }
+  sub { font-size: 0.70em; vertical-align: sub; line-height: 0; }
+  sup { font-size: 0.70em; vertical-align: super; line-height: 0; }
+
+  /* ===== 表格 ===== */
+  table.std {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px;
+    font-size: 13.6px;
+  }
+  table.std th, table.std td {
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.48;
+  }
+  table.std th {
+    background: var(--panel);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  table.std td code { font-size: 12.2px; }
+
+  /* ===== 配图容器 ===== */
+  .figure {
+    border: 1px solid var(--line);
+    background: #FFFFFF;
+    margin: 16px 0 18px;
+    overflow: hidden;
+  }
+  .fig-head {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .fig-head span.fig-sub { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .fig-body { padding: 14px 16px; background: #FFFFFF; }
+  .fig-body svg { width: 100%; height: auto; display: block; }
+  .fig-cap {
+    padding: 8px 14px;
+    background: #FAFBFD;
+    border-top: 1px solid var(--line-light);
+    font-size: 12.8px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ===== AI 搜索 6 阶段网格卡片 ===== */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .stage-card {
+    border: 1px solid var(--line);
+    border-top: 3.5px solid var(--brand);
+    background: #FFFFFF;
+    padding: 14px 16px;
+  }
+  .stage-card.blue { border-top-color: var(--blue); }
+  .stage-card.green { border-top-color: var(--green); }
+  .stage-card.amber { border-top-color: var(--amber); }
+  .stage-card.purple { border-top-color: var(--purple); }
+  .stage-card.dark { border-top-color: var(--ink); }
+  .sc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-light);
+  }
+  .sc-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .sc-phase { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--brand); }
+  .sc-fields {
+    font-size: 12.5px;
+    margin-bottom: 8px;
+    color: var(--muted);
+  }
+  .stage-card p { font-size: 13.8px; margin: 5px 0; line-height: 1.54; }
+
+  /* ===== 代码块 / Proto Schema ===== */
+  pre.proto {
+    background: #1B1F24;
+    color: #E6EDF3;
+    font-family: var(--mono);
+    font-size: 12.6px;
+    line-height: 1.55;
+    padding: 14px 18px;
+    overflow-x: auto;
+    border-left: 4px solid var(--brand);
+    margin: 12px 0 16px;
+  }
+  pre.proto .cm { color: #8B949E; }
+  pre.proto .kw { color: #FF7B72; font-weight: 700; }
+  pre.proto .ty { color: #79C0FF; }
+  pre.proto .st { color: #A5D6FF; }
+
+  /* ===== 参考文献 ===== */
+  ol.refs {
+    font-size: 13.2px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  ol.refs li { margin-bottom: 7px; }
+
+  @media (max-width: 820px) {
+    .stage-grid { grid-template-columns: 1fr; }
+    section.ch { padding: 20px 16px; }
+  }
+  @media print {
+    .topbar { display: none; }
+    body { background: #FFF; }
+    section.ch, .hero { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-badge">SEARCH ENGINEER HANDBOOK</span>
+    <span>Google 站点主题体系 · 深度参考</span>
+  </div>
+  <div class="topbar-nav">
+    <a href="#ch1">1. 链路坐标</a>
+    <a href="#ch2">2. NsrData切块</a>
+    <a href="#ch3">3. 主题向量几何</a>
+    <a href="#ch4">4. PQData融合</a>
+    <a href="#ch5">5. AI搜索全链路</a>
+    <a href="#ch6">6. 工程Schema</a>
+    <a href="#refs">7. 一手来源</a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-kicker">Technical Monograph · Search Ranking &amp; AI Search Infrastructure</div>
+    <h1>Google 站点主题体系：面向搜索工程师的四层架构、数学公式与 AI 搜索全链路应用</h1>
+    <p class="hero-sub">本文面向搜索策略与检索架构工程师，彻底跳出科普级描述：逐字段剖析 Google Content Warehouse 泄露 Proto 与 DOJ 反垄断庭审证据，补全每一层的严格数学建模（分块判据、球面 vMF 统计、去各向异性、多簇匹配与 GA²M 门控），并专门拆解这套特征体系在 <strong>AI Overviews / AI Mode / RAG</strong> 六大链路节点中的挂载位置与反幻觉作用。</p>
+    <div class="meta-strip">
+      <span><strong>证据分级红线：</strong></span>
+      <span class="tag official">官方</span><span>Google Search Central / QRG / 专利</span>
+      <span class="tag trial">庭审</span><span>U.S. v. Google DOJ 证词与展示文档</span>
+      <span class="tag leak">泄露 Proto</span><span>2024 Content Warehouse API（仅证实字段存在，不证实生产权重）</span>
+      <span class="tag paper">顶会论文</span><span>SIGIR / WWW / ACL / EMNLP</span>
+      <span class="tag eng">工程建模</span><span>工业级等价数学定义与分布式实现推演</span>
+    </div>
+  </header>
+
+  <!-- ==================== CHAPTER 1 ==================== -->
+  <section class="ch" id="ch1">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2>系统全局坐标：四层体系如何嵌入 Google 离线与在线检索大链路</h2>
+    </div>
+    <p>根据 DOJ 反垄断庭审中 Google 搜索副总裁 Pandu Nayak 与 Hyung-Jin Kim 的证词 <span class="tag trial">庭审</span> 以及泄露的 Content Warehouse Proto 注释 <span class="tag leak">泄露 Proto</span>，Google 的核心排序并非“一个端到端巨型神经网络吞掉一切”，而是严格拆解为 <strong>离线建库特征生产 → Mustang / Ascorer 初始打分 → Navboost 行为反馈与神经精排 → Superroot / Twiddler 终排重排</strong> 的级联架构。</p>
+    <p>其中最核心的解耦原则是把文档得分拆为<strong>相关性支柱（Topicality, <span class="math-inline"><span class="mi">T</span><sup>*</sup></span>）</strong>与<strong>质量权威支柱（Quality, <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span>）</strong>：庭审明确指出 <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span> 主要是离线计算的静态站点级质量/权威先验，而 <strong>站点主题体系</strong> 正是架在 <span class="math-inline"><span class="mi">T</span><sup>*</sup></span> 与 <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span> 之间的桥梁——它决定“<strong>这篇网页的 <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span> 究竟属于哪个主体（<code>siteChunk</code>）、在当前主题上配继承多少比例（<code>siteFocusScore</code> / <code>siteRadius</code>）、以及单页本身是否拖后腿（<code>PQData</code>）</strong>”。</p>
+
+    <div class="eq-card blue">
+      <div class="eq-head">
+        <span>公式 1.1 · Google 经典排序主干抽象（DOJ 庭审 T* / Q* 正交解耦模型）</span>
+        <span class="tag trial">庭审</span> <span class="tag eng">工程建模</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mrm">RankScore</span>(<span class="mi">q</span>, <span class="mi">d</span>)
+          <span>=</span>
+          &Phi;&#8201;&#40;&#8201;
+          <span class="mi">T</span><sup>*</sup>(<span class="mi">q</span>, <span class="mi">d</span>),&#8194;
+          <span class="mi">Q</span><sup>*</sup><sub>eff</sub>(<span class="mi">d</span> &#8739; <span class="mi">q</span>),&#8194;
+          <span class="mrm">Navboost</span>(<span class="mi">q</span>, <span class="mi">d</span>),&#8194;
+          &Delta;<sub>Twiddler</sub>(<span class="mi">q</span>, <span class="mi">d</span>, &#8475;)
+          &#8201;&#41;
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>关键展开</strong>：其中有效权威 <span class="math-inline"><span class="mi">Q</span><sup>*</sup><sub>eff</sub>(<span class="mi">d</span> | <span class="mi">q</span>)</span> 不再等于裸主域分，而是由<strong>分块基线</strong>（<code>QualityNsrNsrData</code>）× <strong>主题边界门控</strong>（<code>TopicEmbeddings</code>）+ <strong>单页质量修正</strong>（<code>QualityNsrPQData</code>）共同构成；<span class="math-inline">&Delta;<sub>Twiddler</sub></span> 为 Superroot 终排阶段的 C++ 模块化调权（如站点声誉滥用降权、YMYL 垂类门控、结果多样性打散）。
+      </div>
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>图 1 · Google 站点主题四层模块在传统搜索 Serving 链路中的精确挂载位置</span>
+        <span class="fig-sub">Offline Indexing → Mustang / Ascorer → Reranker → Superroot Twiddlers</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: Offline Indexing -->
+          <rect x="8" y="10" width="338" height="318" fill="#FAFBFD" stroke="#CBD3DA" stroke-width="1.2" stroke-dasharray="5,4"/>
+          <text x="20" y="32" font-size="12.5" font-weight="700" font-family="Consolas,monospace" fill="#636B75">OFFLINE INDEXING (Alexandria / Batch MR)</text>
+
+          <rect x="20" y="48" width="314" height="68" fill="#E8F2FA" stroke="#275D8A" stroke-width="1.3"/>
+          <text x="32" y="69" font-size="12.5" font-weight="700" fill="#275D8A">Layer 2 · QualityNsrNsrData（站点/分块层）</text>
+          <text x="32" y="88" font-size="10.8" font-family="Consolas,monospace" fill="#1A1D21">siteChunk · secondarySiteChunk · hostNsr</text>
+          <text x="32" y="105" font-size="10.6" font-family="Consolas,monospace" fill="#636B75">site2vec · clutterScore · ymylNewsV2Score</text>
+
+          <rect x="20" y="130" width="314" height="74" fill="#FDF2F2" stroke="#C00000" stroke-width="1.5"/>
+          <text x="32" y="151" font-size="12.5" font-weight="700" fill="#C00000">Layer 3 · TopicEmbeddingsVersionedItem</text>
+          <text x="32" y="170" font-size="11.2" font-family="Consolas,monospace" fill="#1A1D21">pageEmbedding · siteEmbedding (compressed)</text>
+          <text x="32" y="188" font-size="11.2" font-family="Consolas,monospace" fill="#C00000">siteFocusScore · siteRadius · versionId</text>
+
+          <rect x="20" y="218" width="314" height="74" fill="#FFF4DB" stroke="#9A6710" stroke-width="1.3"/>
+          <text x="32" y="239" font-size="12.5" font-weight="700" fill="#9A6710">Layer 4 · QualityNsrPQData（单页成色层）</text>
+          <text x="32" y="258" font-size="11.2" font-family="Consolas,monospace" fill="#1A1D21">contentEffort(LLM) · vlq · page2vecLq</text>
+          <text x="32" y="276" font-size="11.2" font-family="Consolas,monospace" fill="#636B75">tofu · chard · keto/rhubarb · subchunkData*</text>
+
+          <text x="20" y="314" font-size="11" fill="#636B75">*注：subchunkData 仅在离线计算阶段合入调整分，不直接入 Ascorer</text>
+
+          <!-- Middle: PerDocData / Mustang -->
+          <line x1="346" y1="168" x2="386" y2="168" stroke="#1A1D21" stroke-width="1.8"/>
+          <polygon points="388,168 378,163 378,173" fill="#1A1D21"/>
+
+          <rect x="390" y="64" width="180" height="208" fill="#FFFFFF" stroke="#1A1D21" stroke-width="1.5"/>
+          <rect x="390" y="64" width="180" height="32" fill="#1A1D21"/>
+          <text x="480" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">Mustang / PerDocData</text>
+          <text x="480" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#275D8A">正排压缩特征库</text>
+          <text x="480" y="140" text-anchor="middle" font-size="11.2" fill="#343A40">· 存压缩后的 Q* / NSR</text>
+          <text x="480" y="160" text-anchor="middle" font-size="11.2" fill="#343A40">· 存 int8 主题向量与半径</text>
+          <text x="480" y="180" text-anchor="middle" font-size="11.2" fill="#343A40">· 存 contentEffort / vlq</text>
+          <line x1="406" y1="198" x2="554" y2="198" stroke="#E6EBEF" stroke-width="1"/>
+          <text x="480" y="220" text-anchor="middle" font-size="11.5" font-weight="700" fill="#C00000">Ascorer（毫秒级初排）</text>
+          <text x="480" y="242" text-anchor="middle" font-size="11" fill="#636B75">结合 T*(q,d) 与压缩 Q*</text>
+          <text x="480" y="259" text-anchor="middle" font-size="11" fill="#636B75">筛出 Top-K 候选集</text>
+
+          <!-- Right: Superroot / Rerank / Twiddler -->
+          <line x1="570" y1="168" x2="606" y2="168" stroke="#C00000" stroke-width="1.8"/>
+          <polygon points="608,168 598,163 598,173" fill="#C00000"/>
+
+          <rect x="610" y="10" width="382" height="318" fill="#FAFBFD" stroke="#C00000" stroke-width="1.4"/>
+          <rect x="610" y="10" width="382" height="32" fill="#C00000"/>
+          <text x="801" y="31" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">ONLINE SERVING · Superroot（数十毫秒内完成）</text>
+
+          <rect x="626" y="56" width="350" height="72" fill="#FFFFFF" stroke="#275D8A" stroke-width="1.2"/>
+          <text x="640" y="77" font-size="12.5" font-weight="700" fill="#275D8A">1. 神经精排 + Navboost（13 个月点击满意度）</text>
+          <text x="640" y="97" font-size="11.5" fill="#343A40">DeepRank / RankBrain 精算语义匹配；消费 query_vec 与</text>
+          <text x="640" y="115" font-size="11.5" fill="#343A40">siteEmbedding / 站点多簇主题匹配特征。</text>
+
+          <line x1="801" y1="128" x2="801" y2="146" stroke="#1A1D21" stroke-width="1.5"/>
+          <polygon points="801,148 796,140 806,140" fill="#1A1D21"/>
+
+          <rect x="626" y="150" width="350" height="82" fill="#FDF2F2" stroke="#C00000" stroke-width="1.3"/>
+          <text x="640" y="171" font-size="12.5" font-weight="700" fill="#C00000">2. Twiddlers（C++ 终排规则与业务策略插件）</text>
+          <text x="640" y="191" font-size="11.5" fill="#1A1D21">· Layer 1 官方政策落地：Topic Authority / Site Rep Abuse</text>
+          <text x="640" y="209" font-size="11.5" fill="#1A1D21">· YMYL 查询强门控（消费 ymylNewsV2Score + 机构资质）</text>
+          <text x="640" y="225" font-size="11" fill="#636B75">· 含 Predoc Twiddlers（粗列表）与 Postdoc Twiddlers</text>
+
+          <line x1="801" y1="232" x2="801" y2="250" stroke="#266D55" stroke-width="1.5"/>
+          <polygon points="801,252 796,244 806,244" fill="#266D55"/>
+
+          <rect x="626" y="254" width="350" height="58" fill="#E7F4EE" stroke="#266D55" stroke-width="1.3"/>
+          <text x="801" y="278" text-anchor="middle" font-size="12.5" font-weight="700" fill="#266D55">3. 出口分流：经典 SERP 蓝链  ｜  AI Overviews / AI Mode</text>
+          <text x="801" y="298" text-anchor="middle" font-size="11.2" fill="#1A1D21">AI 搜索复用同一底层索引与主题权威信号做 Grounding（详见第 5 章）</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>架构精髓</strong>：重型跨页聚合（站点切块、质心、半径、LLM 努力度）全部压在离线建库侧完成并量化压缩存进 <code>PerDocData</code>；在线 <code>Ascorer</code> 和 <code>Superroot</code> 只做微秒级查表与点积，确保几十毫秒 P99 延迟。</div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 2 ==================== -->
+  <section class="ch" id="ch2">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2>Layer 2 深度拆解：<code>QualityNsrNsrData</code>、站点切块与冷启动回退</h2>
+    </div>
+    <p><code>QualityNsrNsrData</code>（NSR = Normalized Site Rank）解决的是现代搜索引擎的第一道基础工程难题：<strong>“不能把一个大域名当成均质的单一实体来算分”</strong>。如果按主域（eTLD+1）一锅端，大站下的 UGC 频道、外包目录、招投标系统会反向污染主站画像，并无条件窃取主站权威。</p>
+
+    <h3>2.1 核心字段工程规格表 <span class="tag leak">泄露 Proto</span></h3>
+    <table class="std">
+      <thead>
+        <tr>
+          <th style="width:24%">字段名</th>
+          <th style="width:12%">Proto 类型</th>
+          <th style="width:28%">原始文档语义 / 关键注释</th>
+          <th style="width:36%">搜索工程师视角：为什么需要它？</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>siteChunk</code></td>
+          <td><code>string</code></td>
+          <td>主站点分块 ID。常规站点等于规范化 <code>host</code>，特定大平台可从页面标记提取下沉至频道/创作者。</td>
+          <td>把 <code>caifuhao.eastmoney.com</code> 与 <code>finance.eastmoney.com</code> 在物理键级别彻底切开，杜绝主域光环外溢。</td>
+        </tr>
+        <tr>
+          <td><code>secondarySiteChunk</code></td>
+          <td><code>string</code></td>
+          <td>次级更细粒度的站点分块 ID（当存在时，比主 <code>siteChunk</code> 更细）。</td>
+          <td>处理同 <code>host</code> 下的异质目录（如 <code>bjcc.gov.cn/shzn/</code> 生活指南、高校 <code>/zfcg/</code> 招投标），实现“目录级精准隔离”。</td>
+        </tr>
+        <tr>
+          <td><code>hostNsr</code> / <code>nsr</code></td>
+          <td><code>float</code></td>
+          <td>Host 级 / 分块级归一化站点权威基线分。</td>
+          <td>站点层核心底盘（对应我们的 <code>sr</code>），为后续所有页面级调整与主题门控提供基准锚点。</td>
+        </tr>
+        <tr>
+          <td><code>site2vecEmbeddingEncoded</code></td>
+          <td><code>string</code></td>
+          <td>编码压缩后的站点级语义向量（类似站点级 Word2Vec/Doc2Vec）。</td>
+          <td>把全站内容投射进连续语义空间，用于聚类、发现相似站点及计算主题边界。</td>
+        </tr>
+        <tr>
+          <td><code>nsrdataFromFallbackPatternKey</code></td>
+          <td><code>bool</code></td>
+          <td>当该分块无独立 NSR 数据时，是否从同站其他块/模式键的平均分回退填充。</td>
+          <td><strong>防冷启动与误杀的关键开关</strong>：新目录样本不足时先继承均值，同时向下游暴露“低置信度”信号。</td>
+        </tr>
+        <tr>
+          <td><code>clutterScore</code></td>
+          <td><code>float</code></td>
+          <td>站点/分块级别的杂乱度与低质模板占比估计（delta site clutter）。</td>
+          <td>识别站内广告泛滥、满屏弹窗、低质导航堆砌的站点/目录，与主题聚焦度正交。</td>
+        </tr>
+        <tr>
+          <td><code>ymylNewsV2Score</code></td>
+          <td><code>float</code></td>
+          <td>面向 YMYL（医疗/金融/法律/政务）与新闻垂类的专项可信度/敏感度预测分。</td>
+          <td>决定某站点是否具备高风险垂类背书资质——高 <code>hostNsr</code> 不等于高 <code>ymylNewsV2Score</code>。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 自动切块（Site Chunking）与冷启动回退的数学建模 <span class="tag eng">工程建模</span></h3>
+    <p>在大规模网页库（千万 <code>host</code>）中，人工维护每个网站的目录切分表是不现实的。工业界通过<strong>样本量门槛 + 主题/模板双散度检验</strong>自动发现需要独立成块的 <code>secondarySiteChunk</code>：</p>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>公式 2.1 · 次级目录自动切块判据与层级经验贝叶斯回退（Fallback）</span>
+        <span class="tag eng">工程建模</span>
+      </div>
+      <div class="eq-row" style="margin-bottom:10px;">
+        <span class="math">
+          <span class="mrm">Split</span>(<span class="mi">c</span>, <span class="mi">h</span>)
+          <span>=</span>
+          &#120128;(<span class="mi">n</span><sub><span class="mi">c</span></sub> &ge; <span class="mi">N</span><sub>min</sub>)
+          <span>&and;</span>
+          &#120128;&#40;
+            1 &minus; <span class="mrm">cos</span>(<span class="mi">e</span><sub><span class="mi">c</span></sub>, <span class="mi">e</span><sub><span class="mi">h</span></sub>) &gt; <span class="mi">&tau;</span><sub>topic</sub>
+            &#8194;&or;&#8194;
+            <span class="mi">D</span><sub>JS</sub>(<span class="mi">P</span><sub>tpl</sub>(<span class="mi">c</span>) &#8214; <span class="mi">P</span><sub>tpl</sub>(<span class="mi">h</span>)) &gt; <span class="mi">&tau;</span><sub>tpl</sub>
+          &#41;
+        </span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mhat cap">S</span><sub>NSR</sub>(<span class="mi">c</span>)
+          <span>=</span>
+          <span class="mi">&lambda;</span><sub><span class="mi">c</span></sub> &middot; <span class="mi">S</span><sub>emp</sub>(<span class="mi">c</span>)
+          <span>+</span>
+          (1 &minus; <span class="mi">&lambda;</span><sub><span class="mi">c</span></sub>) &middot; <span class="mi">S</span><sub>parent</sub>(<span class="mi">h</span>),
+          &#8195;
+          <span class="mi">&lambda;</span><sub><span class="mi">c</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mi">n</span><sub><span class="mi">c</span></sub></span>
+            <span class="den"><span class="mi">n</span><sub><span class="mi">c</span></sub> + <span class="mi">&kappa;</span></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>符号说明</strong>：<span class="math-inline"><span class="mi">c</span></span> 为 <code>host</code> <span class="math-inline"><span class="mi">h</span></span> 下的一级/二级路径前缀；<span class="math-inline"><span class="mi">N</span><sub>min</sub></span> 通常取 200~500 篇实质正文页；<span class="math-inline"><span class="mi">D</span><sub>JS</sub></span> 为目录与主站 DOM 模板指纹分布的 Jensen-Shannon 散度；<strong>寄生目录隔离关键点</strong>：一旦目录被判定为<strong>第三方独立板块</strong>（如 Site Reputation Abuse 命中或已知 UGC 子域），强制令回退权重失效（不再向主站 <span class="math-inline"><span class="mi">S</span><sub>parent</sub>(<span class="mi">h</span>)</span> 收缩，而向全网低先验 <span class="math-inline"><span class="mi">&mu;</span><sub>0</sub></span> 收缩），从而物理切断主站光环继承。
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 3 ==================== -->
+  <section class="ch" id="ch3">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2>Layer 3 深度拆解：<code>TopicEmbeddingsVersionedItem</code> 球面向量几何全公式</h2>
+    </div>
+    <p><code>QualityAuthorityTopicEmbeddingsVersionedItem</code> <span class="tag leak">泄露 Proto</span> 是整个站点主题体系的数学心脏。它彻底抛弃了早期 Topic-Sensitive PageRank（Haveliwala, WWW 2002 <span class="tag paper">顶会论文</span>）依赖人工分类目录树（16 类 / 800 类）的硬编码路线，直接在高维单位球面 <span class="math-inline">&Sopf;<sup><span class="mi">D</span>&minus;1</sup></span> 上做连续几何统计。</p>
+
+    <h3>3.1 五大核心字段与预处理（头部加权 + 去各向异性中心化）</h3>
+    <p>对于已有每页多个 300 字 Chunk 稠密向量 <span class="math-inline">{<span class="mi">c</span><sub><span class="mi">i</span>,0</sub>, …, <span class="mi">c</span><sub><span class="mi">i</span>,<span class="mi">M</span>&minus;1</sub>}</span> 的网页库，进入几何聚合前必须执行<strong>两步去噪</strong>：① 头部位置衰减加权（避开末尾页脚/免责/广告块导致的伪聚焦）；② 减全网背景均值向量 <span class="math-inline"><span class="mi">&mu;</span><sub>global</sub></span>（消除稠密检索模型的锥形各向异性 Anisotropy，把无关页基线余弦相似度从 ~0.60 拉回 ~0.00）：</p>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>公式 3.1 · 单页向量构造、全库中心化与双空间分离原则</span>
+        <span class="tag eng">工程建模</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mi">e</span><sub>raw,<span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="sum-op"><span class="sup"><span class="mrm">min</span>(2,<span class="mi">M</span>&minus;1)</span><span class="sym">&sum;</span><span class="sub"><span class="mi">j</span>=0</span></span> <span class="mi">w</span><sub><span class="mi">j</span></sub><span class="mi">c</span><sub><span class="mi">i</span>,<span class="mi">j</span></sub></span>
+            <span class="den"><span class="norm-bar">||</span><span class="sum-op"><span class="sup"><span class="mrm">min</span>(2,<span class="mi">M</span>&minus;1)</span><span class="sym">&sum;</span><span class="sub"><span class="mi">j</span>=0</span></span> <span class="mi">w</span><sub><span class="mi">j</span></sub><span class="mi">c</span><sub><span class="mi">i</span>,<span class="mi">j</span></sub><span class="norm-bar">||</span><sub>2</sub></span>
+          </span>
+        </span>
+        <span style="color:#AEB8C0;font-size:20px;">｜</span>
+        <span class="math">
+          <span class="mtilde">e</span><sub><span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mi">e</span><sub>raw,<span class="mi">i</span></sub> &minus; <span class="mi">&mu;</span><sub>global</sub></span>
+            <span class="den"><span class="norm-bar">||</span><span class="mi">e</span><sub>raw,<span class="mi">i</span></sub> &minus; <span class="mi">&mu;</span><sub>global</sub><span class="norm-bar">||</span><sub>2</sub></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>双空间分离铁律（极易踩坑）</strong>：离线 <strong>Doc-to-Doc 几何</strong>（算 <code>siteFocusScore</code>、<code>siteRadius</code>、单页离题度）必须用中心化向量 <span class="math-inline"><span class="mtilde">e</span><sub><span class="mi">i</span></sub></span>；而在线 <strong>Query-to-Site 匹配</strong>（算 <span class="math-inline"><span class="mrm">cos</span>(<span class="mi">e</span><sub><span class="mi">q</span></sub>, <span class="mi">C</span><sub><span class="mi">k</span></sub>)</span>）必须使用<strong>未减 <span class="math-inline"><span class="mi">&mu;</span><sub>global</sub></span> 的原始质心</strong> <span class="math-inline"><span class="mi">C</span><sub><span class="mi">k</span></sub><sup>raw</sup></span>，确保与在线检索 Query Tower 严格处于同一语义空间。
+      </div>
+    </div>
+
+    <h3>3.2 <code>siteFocusScore</code> 的球面统计理论（为何严格优于 DBSCAN）</h3>
+    <p>把一个 <code>siteChunk</code> <span class="math-inline"><span class="mi">s</span></span> 下抽样出的 <span class="math-inline"><span class="mi">n</span><sub><span class="mi">s</span></sub></span> 篇干净正文页向量看作高维单位球面上的样本，服从 <strong>von Mises–Fisher (vMF) 分布</strong>。其一阶矩（未归一化加权平均向量）的模长 <span class="math-inline"><span class="mbar">R</span><sub><span class="mi">s</span></sub></span> 拥有一条极其优美的恒等式：</p>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>公式 3.2 · 球面平均向量模长、vMF 集中度参数与小站贝叶斯平滑</span>
+        <span class="tag eng">方向统计学 / Directional Statistics</span>
+      </div>
+      <div class="eq-row" style="margin-bottom:10px;">
+        <span class="math">
+          <span class="mbar">v</span><sub><span class="mi">s</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>&isin;<span class="mi">s</span></span></span> <span class="mi">w</span><sub><span class="mi">i</span></sub><span class="mtilde">e</span><sub><span class="mi">i</span></sub></span>
+            <span class="den"><span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>&isin;<span class="mi">s</span></span></span> <span class="mi">w</span><sub><span class="mi">i</span></sub></span>
+          </span>,
+          &#8194;
+          <span class="mi">e</span><sub>site</sub>(<span class="mi">s</span>)
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mbar">v</span><sub><span class="mi">s</span></sub></span>
+            <span class="den"><span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub></span>
+          </span>,
+          &#8194;
+          <span class="mbar">R</span><sub><span class="mi">s</span></sub>
+          <span>=</span>
+          <span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub>
+          <span>&equiv;</span>
+          <span class="frac">
+            <span class="num"><span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>&isin;<span class="mi">s</span></span></span> <span class="mi">w</span><sub><span class="mi">i</span></sub><span class="mrm">cos</span>(<span class="mtilde">e</span><sub><span class="mi">i</span></sub>, <span class="mi">e</span><sub>site</sub>)</span>
+            <span class="den"><span class="sum-op"><span class="sup">&nbsp;</span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>&isin;<span class="mi">s</span></span></span> <span class="mi">w</span><sub><span class="mi">i</span></sub></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mrm">siteFocusScore</span>(<span class="mi">s</span>)
+          <span>=</span>
+          <span class="frac"><span class="num"><span class="mi">n</span><sub><span class="mi">s</span></sub></span><span class="den"><span class="mi">n</span><sub><span class="mi">s</span></sub> + <span class="mi">m</span></span></span> &middot; <span class="mbar">R</span><sub><span class="mi">s</span></sub>
+          <span>+</span>
+          <span class="frac"><span class="num"><span class="mi">m</span></span><span class="den"><span class="mi">n</span><sub><span class="mi">s</span></sub> + <span class="mi">m</span></span></span> &middot; <span class="mi">&mu;</span><sub>0</sub>
+        </span>
+        <span style="color:#AEB8C0;font-size:18px;">｜</span>
+        <span class="math math-sm">
+          <span class="mhat">&kappa;</span><sub>vMF</sub>(<span class="mi">s</span>)
+          <span>&approx;</span>
+          <span class="frac">
+            <span class="num"><span class="mbar">R</span><sub><span class="mi">s</span></sub>(<span class="mi">D</span> &minus; <span class="mbar">R</span><sub><span class="mi">s</span></sub><sup>2</sup>)</span>
+            <span class="den">1 &minus; <span class="mbar">R</span><sub><span class="mi">s</span></sub><sup>2</sup></span>
+          </span>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>推导证明（一行看懂）</strong>：因为 <span class="math-inline"><span class="mi">e</span><sub>site</sub> = <span class="mbar">v</span><sub><span class="mi">s</span></sub> / ||<span class="mbar">v</span><sub><span class="mi">s</span></sub>||<sub>2</sub></span>，所以 <span class="math-inline">&langle;<span class="mbar">v</span><sub><span class="mi">s</span></sub>, <span class="mi">e</span><sub>site</sub>&rangle; = ||<span class="mbar">v</span><sub><span class="mi">s</span></sub>||<sub>2</sub><sup>2</sup> / ||<span class="mbar">v</span><sub><span class="mi">s</span></sub>||<sub>2</sub> = ||<span class="mbar">v</span><sub><span class="mi">s</span></sub>||<sub>2</sub></span>，线性展开即得所有页面与质心的加权平均余弦相似度！它<strong>完全无 <code>eps</code> 超参、复杂度 <span class="math-inline"><span class="mi">O</span>(<span class="mi">n</span><sub><span class="mi">s</span></sub><span class="mi">D</span>)</span></strong>，彻底克服 DBSCAN 在高维余弦空间受距离集中效应影响、全局半径无法适配宽窄不同站点的硬伤。
+      </div>
+    </div>
+
+    <h3>3.3 <code>siteRadius</code>、自适应相对离题度与多主题簇（vMF Mixture）</h3>
+    <p>定义单页到站点质心的余弦距离 <span class="math-inline"><span class="mi">d</span><sub><span class="mi">i</span></sub> = 1 &minus; <span class="mrm">cos</span>(<span class="mtilde">e</span><sub><span class="mi">i</span></sub>, <span class="mi">e</span><sub>site</sub>) &isin; [0, 2]</span>。整站离散半径 <span class="math-inline"><span class="mi">R</span><sub><span class="mi">s</span></sub></span> 工程上推荐取 <strong>P80 分位数</strong>（比均方根 RMS 更抗站内少量脏页污染）；为解决双主业/综合大站“单质心塌缩”问题，对 <span class="math-inline"><span class="mi">n</span><sub><span class="mi">s</span></sub> &ge; 100</span> 且 <span class="math-inline"><span class="mrm">siteFocusScore</span> &lt; 0.70</span> 的站点拟合自适应球面混合簇（Spherical K-Means, <span class="math-inline"><span class="mi">K</span> &isin; [1, 5]</span>），并自动裁剪占比 <span class="math-inline"><span class="mi">&pi;</span><sub><span class="mi">k</span></sub> &lt; 0.05</span> 的边缘噪声簇：</p>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>公式 3.3 · 站点半径、自适应相对离题倍数 zᵢ 与带权多簇主题匹配</span>
+        <span class="tag eng">工程建模</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mi">R</span><sub><span class="mi">s</span></sub><sup>P80</sup>
+          <span>=</span>
+          <span class="mrm">Quantile</span><sub>0.80</sub>&#40;{<span class="mi">d</span><sub><span class="mi">i</span></sub>}<sub><span class="mi">i</span>&isin;<span class="mi">s</span></sub>&#41;,
+          &#8194;
+          <span class="mi">z</span><sub><span class="mi">i</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mi">d</span><sub><span class="mi">i</span></sub></span>
+            <span class="den"><span class="mi">R</span><sub><span class="mi">s</span></sub><sup>P80</sup> + <span class="mi">&epsilon;</span></span>
+          </span>
+        </span>
+        <span style="color:#AEB8C0;font-size:18px;">｜</span>
+        <span class="math">
+          <span class="mrm">TopicalMatch</span>(<span class="mi">q</span>, <span class="mi">s</span>)
+          <span>=</span>
+          <span class="sum-op"><span class="sup">&nbsp;</span><span class="sym" style="font-size:18px;font-weight:700;">max</span><span class="sub"><span class="mi">k</span>=1…<span class="mi">K</span></span></span>
+          &#40;<span class="mi">&pi;</span><sub><span class="mi">k</span></sub><sup><span class="mi">&alpha;</span></sup> &middot; <span class="mrm">cos</span>(<span class="mi">e</span><sub><span class="mi">q</span></sub>, <span class="mi">C</span><sub><span class="mi">k</span></sub><sup>raw</sup>)&#41;
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>关于 <code>versionId</code> 与向量量化</strong>：10 亿页 × 256 维 float32 = 1 TB 纯向量。Google 将 <code>pageEmbedding</code> / <code>siteEmbedding</code> 量化压缩为紧凑字符串（如 SQ8 标量量化 int8 压缩 4 倍至 256B，或 PQ 乘积量化压至 64–128B，内积误差 &lt; 1%），并强制绑定 <code>versionId</code>；模型升级时双版本并行，严禁跨 <code>versionId</code> 向量混算余弦距离。
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 4 ==================== -->
+  <section class="ch" id="ch4">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2>Layer 4 深度拆解：<code>QualityNsrPQData</code> 与顶层白盒门控融合公式</h2>
+    </div>
+    <p>仅有 Layer 2（版块基线）与 Layer 3（主题边界），依然无法拦住<strong>“本行水文”</strong>（如协和医院 30 字停诊通知）与<strong>“同领域软文”</strong>（如财经频道发理财推销文）。<code>QualityNsrPQData</code>（Page Quality）专门负责撇开站点光环，对单页本身验明正身。</p>
+
+    <h3>4.1 <code>QualityNsrPQData</code> 关键字段规格 <span class="tag leak">泄露 Proto</span></h3>
+    <table class="std">
+      <thead>
+        <tr>
+          <th style="width:23%">字段名</th>
+          <th style="width:15%">来源与确定性</th>
+          <th style="width:62%">工程含义与角色</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contentEffort</code></td>
+          <td><span class="tag leak">泄露 Proto</span><br>原注释明确</td>
+          <td>原文：<em>LLM-based effort estimation for article pages</em>（版本化浮点分）。用大模型/蒸馏模型评估文章的人力投入、原创深度与一手信息密度，直接对抗低投入拼凑与 AI 洗稿。</td>
+        </tr>
+        <tr>
+          <td><code>vlq</code> / <code>page2vecLq</code></td>
+          <td><span class="tag leak">泄露 Proto</span></td>
+          <td>URL 级极低质（Very Low Quality）分类器分与基于 <code>page2vec</code> 语义向量的低质分类器分，专抓薄弱页、模板凑字页与语义空洞垃圾页。</td>
+        </tr>
+        <tr>
+          <td><code>subchunkData</code> &amp;<br><code>deltaSubchunkAdjustment</code></td>
+          <td><span class="tag leak">泄露 Proto</span><br>原注释明确</td>
+          <td>记录页面子块（正文区/广告区/导航区）的置信度与权重，用于离线合成质量调整差值；注释明确说明<strong>不直接传入在线 <code>ascorer</code></strong>，体现严格的内存/延迟分层设计。</td>
+        </tr>
+        <tr>
+          <td><code>keto</code> / <code>rhubarb</code> / <code>tofu</code> / <code>chard</code></td>
+          <td><span class="tag leak">泄露 Proto</span><br>内部食物代号</td>
+          <td>Google 内部 ML 质量子模型（训练细节未公开）：社区普遍结合上下文解读为——<code>keto/rhubarb</code> 偏单页相对站点基线的差值调整；<code>tofu</code> 为无历史行为新 URL 的初始质量预测；<code>chard</code> 为内容完整性/骗局/YMYL 性质多用途分类器。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 四层信号如何融合？—— 白盒 GA²M 门控交互公式（避免误捧垂直小站） <span class="tag eng">工程建模</span></h3>
+    <p>把 Layer 2–4 融合成静态页面权威分（对应我们的 NPV）时，<strong>最致命的错误是把 <code>siteFocusScore</code> 做成独立正向线性加分项</strong>（那会把专注写贷款/钓鱼/AI 农场的低权威垂直小站捧上天）。正确的工程建模是<strong>分项白盒交互门控（GA²M / 可解释查表）</strong>：</p>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>公式 4.1 · 静态权威先验的四项分解（站点底盘 − 垂直跨界惩罚 + 单页成色 − YMYL 资质缺口）</span>
+        <span class="tag eng">工程建模（可直接映射至 NPV GA²M）</span>
+      </div>
+      <div class="eq-row">
+        <span class="math math-sm">
+          <span class="mi">S</span><sub>prior</sub>(<span class="mi">d</span>)
+          <span>=</span>
+          <span class="mi">g</span><sub>site</sub>(<span class="mrm">NSR</span><sub><span class="mi">c</span></sub>)
+          <span>&minus;</span>
+          <span class="mi">&gamma;</span> &middot; <span class="mi">&sigma;</span>(<span class="mrm">NSR</span><sub><span class="mi">c</span></sub>) &middot; <span class="mrm">Focus</span><sub><span class="mi">c</span></sub> &middot; <span class="mrm">max</span>(0,&#8201;<span class="mi">z</span><sub><span class="mi">i</span></sub> &minus; <span class="mi">&tau;</span><sub><span class="mi">z</span></sub>)
+          <span>+</span>
+          <span class="mi">g</span><sub>page</sub>(<span class="mrm">Effort</span><sub><span class="mi">d</span></sub>,&#8201;<span class="mrm">LQ</span><sub><span class="mi">d</span></sub>,&#8201;<span class="mrm">Focus</span><sub><span class="mi">c</span></sub>)
+          <span>&minus;</span>
+          <span class="mi">&eta;</span> &middot; &#120128;<sub>YMYL</sub>(<span class="mi">d</span>) &middot; &#40;1 &minus; <span class="mi">Q</span><sub>qual</sub>(<span class="mi">c</span>, <span class="mi">t</span><sub><span class="mi">d</span></sub>)&#41;
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>逐项行为解析（四象限零漏洞）</strong>：<br>
+        1. <strong>第二项（垂直跨界惩罚）</strong>：仅当站点权威高（<span class="math-inline"><span class="mi">&sigma;</span>(<span class="mrm">NSR</span><sub><span class="mi">c</span></sub>) &rarr; 1</span>）、且本身偏垂直（<span class="math-inline"><span class="mrm">Focus</span><sub><span class="mi">c</span></sub></span> 高）、且单页显著飞出正常半径（<span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub> &gt; <span class="mi">&tau;</span><sub><span class="mi">z</span></sub></span>，如 1.5~2.0）时才激活！综合门户 <span class="math-inline"><span class="mrm">Focus</span><sub><span class="mi">c</span></sub></span> 低且 <span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub> &approx; 1</span>，此项恒为 0，<strong>绝对不误伤</strong>。<br>
+        2. <strong>第三项（单页成色与垂直小站有条件突围）</strong>：对低权威高聚焦小站，只有当 <span class="math-inline"><span class="mrm">Effort</span><sub><span class="mi">d</span></sub></span> 高且低质/推广分 <span class="math-inline"><span class="mrm">LQ</span><sub><span class="mi">d</span></sub></span> 极低时，才触发有上限（capped）的温和加成；若含推广或低质，高聚焦反而转为负向。<br>
+        3. <strong>第四项（YMYL 资质缺口，解“党建站自建健康专栏”）</strong>：当页面命中医疗/金融/法律/政务高危主题（<span class="math-inline">&#120128;<sub>YMYL</sub> = 1</span>），即便站内自己开了专栏，只要站点主体资质匹配度 <span class="math-inline"><span class="mi">Q</span><sub>qual</sub>(<span class="mi">c</span>, <span class="mi">t</span><sub><span class="mi">d</span></sub>) &approx; 0</span>（如非卫健/医院机构发养生文），直接施加强扣分并剥离白名单特权。
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 5: AI SEARCH (NEW MAJOR MODULE!) ==================== -->
+  <section class="ch" id="ch5">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2>核心拓展：站点主题体系在 AI 搜索（AI Overviews / AI Mode / RAG）全链路中的挂载与作用</h2>
+    </div>
+
+    <div class="callout">
+      <strong>为什么 AI 搜索比传统“十条蓝链”更致命地依赖站点主题体系？</strong><br>
+      在传统搜索里，用户能一眼看到 10 条结果的域名并自行甄别（看到党教网写护肝，人脑会自动跳过）；而在 <strong>Google AI Overviews / AI Mode、Perplexity、ChatGPT Search</strong> 等生成式搜索里，系统会把检索出的片段<strong>缝合成一段看似极其权威的唯一答案</strong>。一旦一篇高仿 AI 垃圾站或权威站跨界错误养生文混进 LLM 上下文窗口，模型会直接把错话当成事实写进回答并挂上引用角标——<strong>容错率比传统搜索低一个数量级</strong>。2026 年多项研究（如 <em>AuthorityBench</em> <span class="tag paper">顶会论文</span> 与 Naver <em>AuthGR</em> ACL 2026 <span class="tag paper">顶会论文</span>）已实证：纯语义向量检索与 LLM 本身<strong>无法可靠感知来源权威</strong>，必须显式把站点主题权威信号注入 AI 搜索的 <strong>6 个关键链路节点</strong>。
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>图 2 · AI 搜索（Query Fan-Out → 检索 → 入窗重排 → 冲突仲裁 → 引用归因 → 拒答门控）全链路</span>
+        <span class="fig-sub">精准标注消费的 Google 字段与 2.0 对应特征</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+          <!-- Row 1: Stages A -> B -> C -->
+          <!-- Stage A -->
+          <rect x="12" y="14" width="296" height="150" fill="#E8F2FA" stroke="#275D8A" stroke-width="1.4"/>
+          <rect x="12" y="14" width="296" height="28" fill="#275D8A"/>
+          <text x="24" y="33" font-size="12" font-weight="700" fill="#FFFFFF">STAGE A · Query Fan-Out &amp; 风险路由</text>
+          <text x="24" y="60" font-size="12" font-weight="700" fill="#1A1D21">动作：主 Query 扇出为 5–10 个子查询 q<tspan dy="3" font-size="8.5">m</tspan><tspan dy="-3"></tspan></text>
+          <text x="24" y="81" font-size="11.5" fill="#343A40">· 识别各子查询是否命中 YMYL（医/金/法/政）</text>
+          <text x="24" y="100" font-size="11.5" fill="#343A40">· 动态下发子查询的权威门槛 τ<tspan dy="3" font-size="8.5">auth</tspan><tspan dy="-3">(q</tspan><tspan dy="3" font-size="8.5">m</tspan><tspan dy="-3">)</tspan></text>
+          <rect x="22" y="114" width="276" height="40" fill="#FFFFFF" stroke="#275D8A" stroke-width="0.9"/>
+          <text x="30" y="131" font-size="10.8" font-weight="700" fill="#275D8A">挂载字段：ymylNewsV2Score · 垂类资质表</text>
+          <text x="30" y="147" font-size="10.5" fill="#636B75">对应 2.0：mdc YMYL 词表 + 机构白名单</text>
+
+          <line x1="308" y1="89" x2="348" y2="89" stroke="#1A1D21" stroke-width="1.8"/>
+          <polygon points="350,89 340,84 340,94" fill="#1A1D21"/>
+
+          <!-- Stage B -->
+          <rect x="352" y="14" width="296" height="150" fill="#FFFFFF" stroke="#C00000" stroke-width="1.5"/>
+          <rect x="352" y="14" width="296" height="28" fill="#C00000"/>
+          <text x="364" y="33" font-size="12" font-weight="700" fill="#FFFFFF">STAGE B · 权威感知混合召回 (Hybrid)</text>
+          <text x="364" y="60" font-size="12" font-weight="700" fill="#1A1D21">动作：BM25 + Dense Chunk 并行召回融合</text>
+          <text x="364" y="81" font-size="11.5" fill="#343A40">· 注入来源主题权威，压低零权威 AI 站群</text>
+          <text x="364" y="100" font-size="11.5" fill="#343A40">· 拦截纯向量检索被“流畅水文”欺骗</text>
+          <rect x="362" y="114" width="276" height="40" fill="#FDF2F2" stroke="#C00000" stroke-width="0.9"/>
+          <text x="370" y="131" font-size="10.8" font-weight="700" fill="#C00000">挂载字段：hostNsr · siteEmbedding · vlq</text>
+          <text x="370" y="147" font-size="10.4" fill="#636B75">对应 2.0：sr × max<tspan dy="2.5" font-size="8">k</tspan><tspan dy="-2.5">(π</tspan><tspan dy="2.5" font-size="8">k</tspan><tspan dy="-5.5" font-size="8">α</tspan><tspan dy="3">·cos(e</tspan><tspan dy="2.5" font-size="8">q</tspan><tspan dy="-2.5">, C</tspan><tspan dy="2.5" font-size="8">k</tspan><tspan dy="-5.5" font-size="7.5">raw</tspan><tspan dy="3">))</tspan></text>
+
+          <line x1="648" y1="89" x2="688" y2="89" stroke="#C00000" stroke-width="1.8"/>
+          <polygon points="690,89 680,84 680,94" fill="#C00000"/>
+
+          <!-- Stage C -->
+          <rect x="692" y="14" width="296" height="150" fill="#FDF2F2" stroke="#C00000" stroke-width="1.6"/>
+          <rect x="692" y="14" width="296" height="28" fill="#1A1D21"/>
+          <text x="704" y="33" font-size="12" font-weight="700" fill="#FFFFFF">STAGE C · 入窗精排与越界过滤 (关键防线)</text>
+          <text x="704" y="60" font-size="12" font-weight="700" fill="#C00000">动作：严选 Top 5–15 Passage 进 LLM 窗口</text>
+          <text x="704" y="81" font-size="11.5" fill="#1A1D21">· 在入窗前踢出“党教网发护肝”跨界离群页</text>
+          <text x="704" y="100" font-size="11.5" fill="#1A1D21">· 结合信息增益 + contentEffort 踢掉洗稿</text>
+          <rect x="702" y="114" width="276" height="40" fill="#FFFFFF" stroke="#C00000" stroke-width="1"/>
+          <text x="710" y="131" font-size="10.8" font-weight="700" fill="#C00000">挂载字段：siteFocusScore · siteRadius(z<tspan dy="2.5" font-size="8">i</tspan><tspan dy="-2.5">)</tspan></text>
+          <text x="710" y="147" font-size="10.5" fill="#636B75">　　　　　contentEffort · siteChunk 去重</text>
+
+          <!-- Turn-around arrow C -> D -->
+          <polyline points="840,164 840,198 840,224" fill="none" stroke="#1A1D21" stroke-width="1.8"/>
+          <polygon points="840,226 835,217 845,217" fill="#1A1D21"/>
+          <rect x="726" y="182" width="228" height="22" fill="#FFFFFF" stroke="#CBD3DA" stroke-width="1"/>
+          <text x="840" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#1A1D21">纯净高权威 Passage 集合 → 进入生成侧</text>
+
+          <!-- Row 2: Stages F <- E <- D (right to left snake flow) -->
+          <!-- Stage D -->
+          <rect x="692" y="228" width="296" height="162" fill="#FFF4DB" stroke="#9A6710" stroke-width="1.4"/>
+          <rect x="692" y="228" width="296" height="28" fill="#9A6710"/>
+          <text x="704" y="247" font-size="12" font-weight="700" fill="#FFFFFF">STAGE D · 多源交叉印证与冲突仲裁</text>
+          <text x="704" y="274" font-size="12" font-weight="700" fill="#1A1D21">动作：多片段事实冲突时的证据加权投票</text>
+          <text x="704" y="295" font-size="11.5" fill="#343A40">· 例：自媒体 vs 协和医院对副作用说法相反</text>
+          <text x="704" y="314" font-size="11.5" fill="#343A40">· 按来源在当前主题下的权威权重裁定真值</text>
+          <rect x="702" y="330" width="276" height="48" fill="#FFFFFF" stroke="#9A6710" stroke-width="0.9"/>
+          <text x="710" y="348" font-size="10.8" font-weight="700" fill="#9A6710">权重：NSR<tspan dy="2.5" font-size="8">c</tspan><tspan dy="-2.5"> · π</tspan><tspan dy="2.5" font-size="8">k</tspan><tspan dy="-5.5" font-size="8">α</tspan><tspan dy="3"> · Q</tspan><tspan dy="2.5" font-size="8">qual</tspan><tspan dy="-2.5">(s, t)</tspan></text>
+          <text x="710" y="366" font-size="10.5" fill="#636B75">高专业占比一手来源压倒泛站/转载站</text>
+
+          <line x1="692" y1="309" x2="652" y2="309" stroke="#1A1D21" stroke-width="1.8"/>
+          <polygon points="650,309 660,304 660,314" fill="#1A1D21"/>
+
+          <!-- Stage E -->
+          <rect x="352" y="228" width="296" height="162" fill="#E7F4EE" stroke="#266D55" stroke-width="1.4"/>
+          <rect x="352" y="228" width="296" height="28" fill="#266D55"/>
+          <text x="364" y="247" font-size="12" font-weight="700" fill="#FFFFFF">STAGE E · Grounding 与引用角标选源</text>
+          <text x="364" y="274" font-size="12" font-weight="700" fill="#1A1D21">动作：原子断言 NLI 校验 + Citation 归因</text>
+          <text x="364" y="295" font-size="11.5" fill="#343A40">· 5 页均支撑同一结论时，选谁挂前端角标？</text>
+          <text x="364" y="314" font-size="11.5" fill="#343A40">· 优先原发机构，屏蔽搬运聚合与自媒体号</text>
+          <rect x="362" y="330" width="276" height="48" fill="#FFFFFF" stroke="#266D55" stroke-width="0.9"/>
+          <text x="370" y="348" font-size="10.8" font-weight="700" fill="#266D55">挂载字段：Original Reporting · siteChunk</text>
+          <text x="370" y="366" font-size="10.5" fill="#636B75">　　　　　siteFocusScore · contentEffort</text>
+
+          <line x1="352" y1="309" x2="312" y2="309" stroke="#614B8E" stroke-width="1.8"/>
+          <polygon points="310,309 320,304 320,314" fill="#614B8E"/>
+
+          <!-- Stage F -->
+          <rect x="12" y="228" width="296" height="162" fill="#F0EBF8" stroke="#614B8E" stroke-width="1.4"/>
+          <rect x="12" y="228" width="296" height="28" fill="#614B8E"/>
+          <text x="24" y="247" font-size="12" font-weight="700" fill="#FFFFFF">STAGE F · 置信度门控与防幻觉降级</text>
+          <text x="24" y="274" font-size="12" font-weight="700" fill="#1A1D21">动作：判断是否允许展出 AI Overview 答案</text>
+          <text x="24" y="295" font-size="11.5" fill="#343A40">· 若 YMYL 支撑集全来自低权威/跨界高 z<tspan dy="2.5" font-size="8">i</tspan><tspan dy="-2.5"> 页</tspan></text>
+          <text x="24" y="314" font-size="11.5" fill="#614B8E" font-weight="700">· 自动触发拒答 / 退回传统蓝链列表！</text>
+          <rect x="22" y="330" width="276" height="48" fill="#FFFFFF" stroke="#614B8E" stroke-width="0.9"/>
+          <text x="30" y="348" font-size="10.8" font-weight="700" fill="#614B8E">门控条件：max<tspan dy="2.5" font-size="8">p∈Cite</tspan><tspan dy="-2.5"> Auth(p|q) ≥ τ</tspan><tspan dy="2.5" font-size="8">ymyl</tspan><tspan dy="-2.5"></tspan></text>
+          <text x="30" y="366" font-size="10.5" fill="#636B75">守住医疗/金融/政务零重大事故底线</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>核心结论</strong>：在 AI 搜索架构里，站点主题特征已从“排序加减分项”升级为<strong>全链路的事实可信度基础设施</strong>——它同时决定“谁能被召回、谁配进 Prompt 窗口、冲突听谁的、角标给谁挂、以及没好来源时要不要拒答”。</div>
+    </div>
+
+    <h3>5.1 AI 搜索三大核心数学公式（召回融合 / 入窗准入 / 冲突仲裁与引用优选）</h3>
+
+    <div class="eq-card green">
+      <div class="eq-head">
+        <span>公式 5.1 · 权威感知混合召回得分（Stage B）与 LLM 上下文入窗效用得分（Stage C）</span>
+        <span class="tag eng">AI Search / RAG 工程建模</span>
+      </div>
+      <div class="eq-row" style="margin-bottom:10px;">
+        <span class="math math-sm">
+          <span class="mi">S</span><sub>ret</sub>(<span class="mi">q</span><sub><span class="mi">m</span></sub>, <span class="mi">p</span>)
+          <span>=</span>
+          <span class="mrm">RRF</span><sub>BM25+Dense</sub>(<span class="mi">q</span><sub><span class="mi">m</span></sub>, <span class="mi">p</span>)
+          <span>+</span>
+          <span class="mi">&lambda;</span><sub>1</sub> &middot; <span class="mrm">NSR</span><sub><span class="mi">c</span></sub> &middot; <span class="mrm">TopicalMatch</span>(<span class="mi">q</span><sub><span class="mi">m</span></sub>, <span class="mi">c</span>)
+          <span>&minus;</span>
+          <span class="mi">&lambda;</span><sub>2</sub> &middot; <span class="mrm">VLQ</span><sub><span class="mi">p</span></sub>
+        </span>
+      </div>
+      <div class="eq-row">
+        <span class="math math-sm">
+          <span class="mi">U</span><sub>ctx</sub>(<span class="mi">p</span> &#8739; <span class="mi">q</span><sub><span class="mi">m</span></sub>, &#8499;)
+          <span>=</span>
+          <span class="mrm">CE</span>(<span class="mi">q</span><sub><span class="mi">m</span></sub>, <span class="mi">p</span>)
+          &middot;
+          <span class="mrm">Gate</span><sub>offtopic</sub>(<span class="mrm">Focus</span><sub><span class="mi">c</span></sub>, <span class="mi">z</span><sub><span class="mi">d</span></sub>)
+          <span>+</span>
+          <span class="mi">&beta;</span><sub>1</sub> &middot; <span class="mrm">IG</span>(<span class="mi">p</span> &#8739; &#8499;)
+          <span>+</span>
+          <span class="mi">&beta;</span><sub>2</sub> &middot; <span class="mrm">Effort</span><sub><span class="mi">d</span></sub>
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>参数含义</strong>：<span class="math-inline"><span class="mi">q</span><sub><span class="mi">m</span></sub></span> 为 Query Fan-Out 产生的第 <span class="math-inline"><span class="mi">m</span></span> 个子查询；<span class="math-inline"><span class="mrm">CE</span>(<span class="mi">q</span><sub><span class="mi">m</span></sub>, <span class="mi">p</span>)</span> 为 Cross-Encoder 段落精排分；<span class="math-inline"><span class="mrm">Gate</span><sub>offtopic</sub> &isin; (0, 1]</span> 在高聚焦垂直站出现严重离题（高 <span class="math-inline"><span class="mi">z</span><sub><span class="mi">d</span></sub></span>）时骤降，<strong>在进入 Prompt 前就把党教网护肝文直接拦在门外</strong>；<span class="math-inline"><span class="mrm">IG</span>(<span class="mi">p</span> | &#8499;)</span> 为当前段落相对已选集合 <span class="math-inline">&#8499;</span> 的边际信息增益（对应 Google Information Gain 专利 <code>US11328027B2</code> <span class="tag official">官方</span>），避免塞入 5 段互相抄袭的同质内容浪费 Token。
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="stage-card blue">
+        <div class="sc-head"><span class="sc-title">为什么“跨界拦截”在 AI 搜索里最值钱？</span><span class="sc-phase">STAGE C</span></div>
+        <div class="sc-fields">关键特征：<code>siteFocusScore</code> + <code>siteRadius(zᵢ)</code> + <code>siteChunk</code></div>
+        <p>大模型在预训练阶段记住了“<code>.gov.cn</code> = 极其权威”的先验偏置（Authority Bias，<em>AuthorityBench 2026</em> 实证）。如果把带 <code>bjcc.gov.cn</code> URL 的护肝养生段落放进 Prompt，LLM 不仅不会怀疑，反而会<strong>优先采信它而忽略专业医学文章</strong>！必须在进入上下文窗口之前，用离线算好的离题度 <span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub></span> 把它过滤或剥离官方身份标识。</p>
+      </div>
+
+      <div class="stage-card green">
+        <div class="sc-head"><span class="sc-title">如何解决多来源矛盾与引用角标选择？</span><span class="sc-phase">STAGE D &amp; E</span></div>
+        <div class="sc-fields">关键特征：<code>hostNsr</code> + 簇占比 <code>πₖ</code> + <code>Original Reporting</code></div>
+        <p>在冲突仲裁时，把来源可信度写成 <span class="math-inline"><span class="mi">w</span><sub>trust</sub>(<span class="mi">s</span> | <span class="mi">q</span><sub><span class="mi">m</span></sub>) = <span class="mrm">NSR</span><sub><span class="mi">c</span></sub> &middot; <span class="mi">&pi;</span><sub><span class="mi">k</span><sup>*</sup></sub><sup><span class="mi">&alpha;</span></sup> &middot; <span class="mi">Q</span><sub>qual</sub></span>——协和医院（<span class="math-inline"><span class="mi">&pi;</span> = 0.95</span>）自动碾压转载门户（<span class="math-inline"><span class="mi">&pi;</span> = 0.06</span>）。而在前端展示 Citation 时，若 5 篇入窗文档都通过了 NLI 蕴含校验，优先把链接挂给<strong>高主题占比 + 原创首发 + 高 <code>contentEffort</code></strong> 的源头页面，显著提升用户对 AI 答案的信任度。</p>
+      </div>
+
+      <div class="stage-card">
+        <div class="sc-head"><span class="sc-title">生成式检索（GenIR）的强化学习奖励</span><span class="sc-phase">前沿趋势</span></div>
+        <div class="sc-fields">参考：Naver <code>AuthGR</code> (ACL 2026 Industry)</div>
+        <p>在直接用 LLM 生成目标文档 ID 或 Host URL 的生成式检索中，监督微调只学语义相关性。业界最新做法是直接把<strong>站点/分块权威分（及主题对口度）</strong>作为 GRPO 强化学习的 Reward，让检索模型在生成候选阶段就原生学会“遇到医疗/金融/政务问题优先生成专业对口的权威来源”。</p>
+      </div>
+
+      <div class="stage-card purple">
+        <div class="sc-head"><span class="sc-title">高风险 YMYL 防幻觉拒答门控</span><span class="sc-phase">STAGE F</span></div>
+        <div class="sc-fields">关键特征：<code>ymylNewsV2Score</code> + 支撑集最高主题权威</div>
+        <p>对医疗用药、法律条文、证券公告等高风险查询，若经过 NLI 校验支撑生成结果的全部引用片段中，<strong>不存在任何“高权威且主题对口且具备垂类资质”的来源</strong>，直接触发置信度门控拦截——退回经典搜索结果页或给出保守提示，防止 AI 搜索一本正经胡说八道引发重大事故。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 6 ==================== -->
+  <section class="ch" id="ch6">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2>十亿级工程落地参考：Spark 防倾斜、统一 KV Schema 与算力账</h2>
+    </div>
+    <p>如果要在千万级 <code>siteChunk</code>、十亿级网页库上同时支撑<strong>传统搜索（NPV + 在线精排）</strong>与<strong>AI 搜索（RAG 入窗 + 引用归因）</strong>，核心是维护一张<strong>双空间统一 KV 表</strong>，并用“慢轨周期全量 + 快轨微秒增量”解耦：</p>
+
+    <pre class="proto"><span class="cm">// 统一站点主题画像 KV 表推荐工程 Schema（支持传统 NPV / 在线精排 / AI Search 一鱼多吃）</span>
+<span class="kw">message</span> <span class="ty">SiteTopicProfileV2</span> {
+  <span class="ty">string</span>   chunk_id                    = 1;  <span class="cm">// Primary host 或 secondarySiteChunk (e.g. "www.bjcc.gov.cn/shzn")</span>
+  <span class="ty">string</span>   fallback_parent_id          = 2;  <span class="cm">// 冷启动回退父键 (对应 nsrdataFromFallbackPatternKey)</span>
+  <span class="ty">bool</span>     is_from_fallback            = 3;  <span class="cm">// true 表示页数不足，当前画像继承自父块</span>
+  <span class="ty">uint32</span>   clean_doc_count             = 4;  <span class="cm">// 过滤列表/翻页/短页后的有效实质正文页数 n_s</span>
+  <span class="ty">uint32</span>   embed_version_id            = 5;  <span class="cm">// 强版本隔离，严禁跨 versionId 向量混算</span>
+
+  <span class="cm">// --- 空间 1：中心化 Doc-to-Doc 几何空间（专供静态 NPV 离题检测与 AI 入窗过滤） ---</span>
+  <span class="ty">bytes</span>    site_vec_centered_int8      = 6;  <span class="cm">// 256d SQ8 量化向量 (256 bytes)</span>
+  <span class="ty">float</span>    site_focus_score            = 7;  <span class="cm">// 贝叶斯平滑后的零超参球面聚焦度 ∈ [0, 1]</span>
+  <span class="ty">float</span>    site_radius_p80             = 8;  <span class="cm">// 站内页面余弦距离 P80 正常半径 R_s</span>
+
+  <span class="cm">// --- 空间 2：未中心化原始检索空间（专供在线精排与 AI Search 同空间匹配 query_vec） ---</span>
+  <span class="kw">repeated</span> <span class="ty">TopicCluster</span> clusters       = 9;  <span class="cm">// K=1..5 自适应球面 K-Means，自动裁剪 π_k &lt; 0.05 边缘小簇</span>
+  <span class="kw">map</span>&lt;<span class="ty">string</span>, <span class="ty">float</span>&gt; ymyl_topic_ratios = 10; <span class="cm">// 医疗/金融/法律/政务占比（由 mdc 词表统计）</span>
+  <span class="ty">uint32</span>   qualification_bitmap        = 11; <span class="cm">// 站点机构资质位图（医院/卫健/交易所/高校/官方政务等）</span>
+}
+
+<span class="kw">message</span> <span class="ty">TopicCluster</span> {
+  <span class="ty">bytes</span>    centroid_raw_int8           = 1;  <span class="cm">// 未减 μ_global 的原始空间质心 C_k^raw (与 query_vec 同空间!)</span>
+  <span class="ty">float</span>    ratio_pi                    = 2;  <span class="cm">// 真实页面占比 π_k (Σπ_k ≈ 1)</span>
+  <span class="kw">repeated</span> <span class="ty">string</span> top_mdc_words        = 3;  <span class="cm">// 高站点级 IDF Top-3 可读 mdc 标签（免 LLM 总结）</span>
+}</pre>
+
+    <table class="std">
+      <thead>
+        <tr>
+          <th style="width:22%">工程关键点</th>
+          <th style="width:78%">十亿级落地规范与硬指标预算</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Spark 防数据倾斜</strong></td>
+          <td>绝不直接 <code>GROUP BY chunk_id</code>。Map 端先按 <code>chunk_id + "_" + hash(url)%100</code> 加盐并做水塘抽样（每盐桶上限 50 篇干净正文，总计 ≤ 5,000 篇），彻底消灭头部千万页大站 Shuffle OOM。</td>
+        </tr>
+        <tr>
+          <td><strong>内存与存储预算</strong></td>
+          <td>单条 <code>SiteTopicProfileV2</code>（1 个中心化质心 + 平均 3 个多簇原始质心 + 标量元数据）经 int8 量化约 <strong>1.2 KB</strong>；全网 1,000 万个 <code>siteChunk</code> 仅占 <strong>~12 GB</strong>（头部 100 万核心站仅 1.2 GB），可在 Spark Broadcast Join 与在线 Redis/RocksDB 中轻松常驻内存。</td>
+        </tr>
+        <tr>
+          <td><strong>快轨在线延迟</strong></td>
+          <td>单页建库算 <span class="math-inline"><span class="mi">d</span><sub><span class="mi">i</span></sub>, <span class="mi">z</span><sub><span class="mi">i</span></sub></span> 或在线算 <span class="math-inline"><span class="mrm">TopicalMatch</span>(<span class="mi">q</span>, <span class="mi">s</span>)</span> 均只需查 KV + 1~5 次 256 维 SIMD 点积，耗时 <strong>&lt; 5 微秒/条</strong>，零模型推理开销。</td>
+        </tr>
+        <tr>
+          <td><strong>自动质检门禁</strong></td>
+          <td>每次慢轨扫库完成后自动核查：① 有效 PV 覆盖率；② <code>siteFocusScore</code> P10/P50/P90 分位漂移；③ 高权威垂直站中 <span class="math-inline"><span class="mi">z</span><sub><span class="mi">i</span></sub> &gt; 3</span> 页面比例是否相对上期突变超过 ±20%（防上游向量更新导致误杀大盘）。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ==================== REFERENCES ==================== -->
+  <section class="ch" id="refs">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2>一手参考资料与出处核查清单</h2>
+    </div>
+    <ol class="refs">
+      <li><span class="tag official">官方</span> Google Search Central, <em>Understanding news topic authority</em>, 2023-05-23. (<code>developers.google.com/search/blog/2023/05/understanding-news-topic-authority</code>)</li>
+      <li><span class="tag official">官方</span> Google Search Central, <em>Updating our site reputation abuse policy</em>, 2024-11-19. (<code>developers.google.com/search/blog/2024/11/site-reputation-abuse</code>)</li>
+      <li><span class="tag official">官方</span> Google Search Quality Rater Guidelines (QRG): E-E-A-T &amp; YMYL Specifications.</li>
+      <li><span class="tag official">官方</span> Google Patent <code>US11328027B2</code> (<code>US20200349181A1</code>), <em>Contextual estimation of link information gain</em>（信息增益专利，直接用于段落级与 AI 搜索去重选源）.</li>
+      <li><span class="tag trial">庭审</span> <em>United States of America v. Google LLC</em> (D.D.C., 2023–2024), Exhibits &amp; Testimony of Pandu Nayak and Hyung-Jin Kim on Topicality (<span class="math-inline"><span class="mi">T</span><sup>*</sup></span>), Quality (<span class="math-inline"><span class="mi">Q</span><sup>*</sup></span>), Navboost, Mustang, Ascorer, Superroot and Twiddlers.</li>
+      <li><span class="tag leak">泄露 Proto</span> Google Content Warehouse API Mirror (<code>hexdocs.pm/google_api_content_warehouse/0.4.0/</code>): <code>QualityAuthorityTopicEmbeddingsVersionedItem</code>, <code>QualityNsrNsrData</code>, <code>QualityNsrPQData</code>, <code>QualityNsrPQDataSubchunkData</code>, <code>PerDocData</code>.</li>
+      <li><span class="tag paper">顶会论文</span> Taher H. Haveliwala, <em>Topic-Sensitive PageRank: A Context-Sensitive Ranking Algorithm for Web Search</em>, WWW 2002 / IEEE TKDE 2003.</li>
+      <li><span class="tag paper">顶会论文</span> Baoning Wu, Vinay Goel, Brian D. Davison, <em>Topical TrustRank: Using Topicality to Combat Web Spam</em>, WWW 2006.</li>
+      <li><span class="tag paper">顶会论文</span> Naver &amp; Sungkyunkwan Univ., <em>From Relevance to Authority: Authority-aware Generative Retrieval in Web Search Engines (AuthGR)</em>, ACL 2026 Industry Track (<code>arXiv:2604.13468</code>).</li>
+      <li><span class="tag paper">顶会论文</span> <em>AuthorityBench</em> (2026, LLM Authority Perception for RAG &amp; Epistemic Susceptibility) &amp; <em>DCEF</em> (EMNLP 2026, Temporal Article-Level Signals for Cold-Start Domain Credibility).</li>
+      <li><span class="tag official">官方</span> Microsoft Patent <code>US20210004416A1</code>（基于关键短语主题占比的显式站点主题纯度 <span class="math-inline"><span class="mi">T</span>(<span class="mi">s</span>,<span class="mi">t</span>)</span> 与站点分融合）.</li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>
