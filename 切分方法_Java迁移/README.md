@@ -28,7 +28,8 @@
 │   ├── sample_real.py             服务器上抽样真实网页（原始数据 + 切分结果），输出同 golden 格式（命令行版）
 │   ├── sample_real_jupyter.py     同上，Jupyter 版：第 1 段改配置，按段运行
 │   ├── sample_offline_jupyter.py  Jupyter 版：直接取离线评测落盘的切分结果做标准答案（不依赖 chunk_ref）
-│   └── export_sample_urls_jupyter.py  从抽样文件导出全部 url（去线上索引取数据做 diff）
+│   ├── export_sample_urls_jupyter.py  从抽样文件导出全部 url（去线上索引取数据做 diff）
+│   └── export_chunks_by_url_jupyter.py  按 url 列表取离线评测落盘的切分结果 + 原始数据（不重新切分）
 ├── java/                          Maven 工程（Java 8，唯一运行时依赖 jsoup 1.21.2）
 │   ├── pom.xml
 │   └── src/main/java/com/chunk/structure/   实现
