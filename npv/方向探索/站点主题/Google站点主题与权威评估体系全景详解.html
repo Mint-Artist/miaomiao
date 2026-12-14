@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Google 站点主题与权威评估体系全景详解（设计架构 · 全量字段百科与实例 · 端到端完整流程）</title>
+<style>
+  :root {
+    --brand: #B91C1C;
+    --brand-soft: #FEF2F2;
+    --ink: #111827;
+    --ink-2: #374151;
+    --muted: #6B7280;
+    --line: #D1D5DB;
+    --line-light: #E5E7EB;
+    --panel: #F3F4F6;
+    --bg: #F9FAFB;
+    --white: #FFFFFF;
+    --blue: #1D4ED8;
+    --blue-pale: #EFF6FF;
+    --green: #047857;
+    --green-pale: #ECFDF5;
+    --amber: #B45309;
+    --amber-pale: #FFFBEB;
+    --purple: #6D28D9;
+    --purple-pale: #F5F3FF;
+    --slate: #334155;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --math-font: 'STIX Two Math', 'Cambria Math', 'Times New Roman', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.72;
+    font-size: 14.8px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 顶部目录栏 ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.98);
+    border-bottom: 2px solid var(--brand);
+    padding: 9px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 13.8px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .topbar-badge {
+    background: var(--brand);
+    color: #FFF;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+  }
+  .topbar-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    font-size: 12.2px;
+    white-space: nowrap;
+  }
+  .topbar-nav a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .topbar-nav a:hover { color: var(--brand); }
+
+  /* ===== 宽版阅读主容器（重信息密度与全面展示） ===== */
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 22px 84px;
+  }
+
+  /* ===== 文档头 ===== */
+  .hero {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--brand);
+    padding: 28px 32px 24px;
+    margin-bottom: 22px;
+  }
+  .hero-kicker {
+    font-family: var(--mono);
+    font-size: 11.8px;
+    font-weight: 700;
+    color: var(--brand);
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: 27px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .hero-sub {
+    margin: 0 0 14px;
+    font-size: 14.8px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-light);
+    font-size: 12.4px;
+    color: var(--muted);
+    align-items: center;
+  }
+
+  /* ===== 章节 ===== */
+  section.ch {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 26px 30px 28px;
+    margin-bottom: 22px;
+  }
+  .ch-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 9px;
+    margin-bottom: 16px;
+  }
+  .ch-num {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--brand);
+  }
+  .ch-head h2 {
+    margin: 0;
+    font-size: 20.5px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 16.2px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 24px 0 10px;
+    padding: 5px 11px;
+    background: var(--panel);
+    border-left: 4px solid var(--brand);
+  }
+  h3.blue { border-left-color: var(--blue); }
+  h3.green { border-left-color: var(--green); }
+  h3.amber { border-left-color: var(--amber); }
+  h3.purple { border-left-color: var(--purple); }
+  h4 {
+    font-size: 14.8px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 14px 0 6px;
+  }
+  p { margin: 7px 0 11px; color: var(--ink-2); }
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: var(--mono);
+    font-size: 12.6px;
+    background: #F1F5F9;
+    color: #0F172A;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid #E2E8F0;
+    word-break: break-word;
+  }
+
+  /* ===== 证据分级标签 ===== */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tag.official { background: var(--blue-pale); color: var(--blue); border: 1px solid #93C5FD; }
+  .tag.trial { background: var(--green-pale); color: var(--green); border: 1px solid #6EE7B7; }
+  .tag.leak { background: var(--amber-pale); color: var(--amber); border: 1px solid #FCD34D; }
+  .tag.infer { background: var(--purple-pale); color: var(--purple); border: 1px solid #C4B5FD; }
+
+  /* ===== 提示框 ===== */
+  .callout {
+    background: var(--panel);
+    border-left: 4px solid var(--brand);
+    padding: 12px 16px;
+    margin: 14px 0 16px;
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.66;
+  }
+  .callout.blue { background: var(--blue-pale); border-left-color: var(--blue); }
+  .callout.green { background: var(--green-pale); border-left-color: var(--green); }
+  .callout.amber { background: var(--amber-pale); border-left-color: var(--amber); }
+
+  /* ===== 详尽字段百科表格 ===== */
+  table.dict {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 18px;
+    font-size: 13.4px;
+    table-layout: fixed;
+  }
+  table.dict th, table.dict td {
+    border: 1px solid var(--line);
+    padding: 9px 10px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.56;
+    word-wrap: break-word;
+  }
+  table.dict th {
+    background: #F1F5F9;
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  table.dict tr:nth-child(even) td { background: #FCFDFF; }
+  .field-name {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12.1px;
+    color: #991B1B;
+    display: block;
+    margin-bottom: 3px;
+    word-break: break-word;
+  }
+  .field-meta {
+    font-size: 11.2px;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .field-meta code {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .ex-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 3px solid var(--blue);
+    padding: 6px 8px;
+    font-size: 12.6px;
+    color: #1E293B;
+    line-height: 1.5;
+  }
+  .ex-box strong { color: #0F172A; }
+
+  /* ===== 纯 HTML/CSS 零乱码数学公式 ===== */
+  .eq-card {
+    background: #F8FAFC;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--blue);
+    padding: 13px 18px;
+    margin: 12px 0 16px;
+    overflow-x: auto;
+  }
+  .eq-head {
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 4px 0;
+  }
+  .math {
+    font-family: var(--math-font);
+    font-size: 18px;
+    color: #111111;
+    display: inline-block;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .math-inline {
+    font-family: var(--math-font);
+    font-size: 15.8px;
+    color: #111111;
+    white-space: nowrap;
+  }
+  .mi { font-style: italic; }
+  .mrm { font-style: normal; font-family: var(--math-font); }
+  .mbar {
+    display: inline-block;
+    border-top: 1.3px solid #111111;
+    line-height: 1.05;
+    padding-top: 1px;
+    font-style: italic;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-size: 0.90em;
+  }
+  .frac .num {
+    padding: 0 7px 4px;
+    border-bottom: 1.3px solid #111111;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .frac .den {
+    padding: 5px 7px 0;
+    display: inline-block;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .sum-op {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    margin: 0 3px;
+    vertical-align: middle;
+  }
+  .sum-op .sup { font-size: 11px; margin-bottom: 1px; }
+  .sum-op .sym { font-size: 22px; line-height: 0.9; font-style: normal; }
+  .sum-op .sub { font-size: 11px; margin-top: 2px; }
+  .norm-bar { font-style: normal; letter-spacing: -2px; margin: 0 3px 0 1px; }
+  sub { font-size: 0.70em; vertical-align: sub; line-height: 0; }
+  sup { font-size: 0.70em; vertical-align: super; line-height: 0; }
+  .eq-note {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.56;
+  }
+
+  /* ===== 配图容器 ===== */
+  .figure {
+    border: 1px solid var(--line);
+    background: #FFFFFF;
+    margin: 14px 0 18px;
+    overflow: hidden;
+  }
+  .fig-head {
+    background: #F1F5F9;
+    border-bottom: 1px solid var(--line);
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.4px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .fig-head .fig-sub { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .fig-body { padding: 14px 16px; background: #FFFFFF; }
+  .fig-body svg { width: 100%; height: auto; display: block; }
+  .fig-cap {
+    padding: 8px 14px;
+    background: #F8FAFC;
+    border-top: 1px solid var(--line-light);
+    font-size: 12.8px;
+    color: var(--muted);
+    line-height: 1.56;
+  }
+
+  /* ===== 8 步流程时间轴 ===== */
+  .step-card {
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--slate);
+    margin-bottom: 14px;
+    background: #FFFFFF;
+  }
+  .step-card.offline { border-left-color: var(--blue); }
+  .step-card.index { border-left-color: var(--amber); }
+  .step-card.online { border-left-color: var(--brand); }
+  .step-card.ai { border-left-color: var(--purple); }
+  .step-head {
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--line-light);
+    padding: 9px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .step-phase {
+    font-family: var(--mono);
+    font-size: 11.4px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: #E2E8F0;
+    color: #1E293B;
+    white-space: nowrap;
+  }
+  .step-phase.offline { background: var(--blue-pale); color: var(--blue); }
+  .step-phase.index { background: var(--amber-pale); color: var(--amber); }
+  .step-phase.online { background: var(--brand-soft); color: var(--brand); }
+  .step-phase.ai { background: var(--purple-pale); color: var(--purple); }
+  .step-body {
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr 1.1fr;
+    gap: 14px;
+    font-size: 13.4px;
+    line-height: 1.58;
+  }
+  .step-col {
+    background: #FCFDFF;
+    border: 1px solid var(--line-light);
+    padding: 9px 11px;
+  }
+  .step-col-label {
+    font-family: var(--mono);
+    font-size: 11.2px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--line-light);
+    padding-bottom: 3px;
+  }
+  .step-col ul { margin: 4px 0 0; padding-left: 16px; }
+  .step-col li { margin-bottom: 4px; }
+
+  /* ===== 案例对比 Walkthrough ===== */
+  .case-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .case-card {
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--green);
+    background: #FFFFFF;
+    padding: 14px;
+    font-size: 13.2px;
+  }
+  .case-card.warn { border-top-color: var(--brand); }
+  .case-card.mid { border-top-color: var(--amber); }
+  .case-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+  .case-url {
+    font-family: var(--mono);
+    font-size: 11.4px;
+    background: #F1F5F9;
+    padding: 4px 7px;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 10px;
+    word-break: break-all;
+    color: #334155;
+  }
+  .kv-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kv-list li {
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--line-light);
+    line-height: 1.48;
+  }
+  .kv-list li:last-child { border-bottom: none; }
+  .kv-k {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: #991B1B;
+    font-size: 12px;
+  }
+
+  /* ===== Proto 结构代码块 ===== */
+  pre.proto {
+    background: #0F172A;
+    color: #E2E8F0;
+    font-family: var(--mono);
+    font-size: 12.2px;
+    line-height: 1.56;
+    padding: 14px 18px;
+    overflow-x: auto;
+    border-left: 4px solid var(--brand);
+    margin: 12px 0 16px;
+  }
+  pre.proto .cm { color: #94A3B8; }
+  pre.proto .kw { color: #F87171; font-weight: 700; }
+  pre.proto .ty { color: #7DD3FC; }
+
+  @media (max-width: 960px) {
+    .step-body, .case-grid { grid-template-columns: 1fr; }
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .topbar-nav { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-badge">GOOGLE ARCHITECTURE</span>
+    <span>Google 站点主题与权威体系</span>
+  </div>
+  <div class="topbar-nav">
+    <a href="#ch1">1. 总架构</a>
+    <a href="#ch2">2. Proto层级</a>
+    <a href="#ch3">3. 切块与NSR</a>
+    <a href="#ch4">4. 向量与PQ</a>
+    <a href="#ch5">5. 8步全流程</a>
+    <a href="#ch6">6. 3大案例</a>
+    <a href="#ch7">7. AI搜索</a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="hero">
+    <div class="hero-kicker">Deep Architecture &amp; Field Specification · Pure Google Search Design</div>
+    <h1>Google 站点主题与权威评估体系：完整设计架构、全量核心字段百科（含实例）与端到端流程</h1>
+    <p class="hero-sub">
+      本文<strong>100% 聚焦 Google 自身的搜索系统设计</strong>，不掺杂外部适配假设，系统性还原 Google 如何回答一个搜索引擎最核心的工程问题：<strong>“对于任意一条查询，互联网上数千亿网页中，哪一个站点板块在当前主题上真正具备权威性、这份权威能传递给该网页多少、以及该网页自身的质量是否配得上这份信任？”</strong><br>
+      全文覆盖：① 为什么裸域名权威会失效及 Google 的五层解耦设计思想；② Google Content Warehouse 泄露 Proto 与 DOJ 反垄断庭审披露的 <strong>5 大核心模块、34 个关键字段的逐条含义与真实数值/URL 实例</strong>；③ 从爬虫建库（Alexandria）→ 切块（SiteChunker）→ 主题向量（TopicEmbeddings）→ 建库压缩（Mustang/PerDocData）→ 召回初排（Ascorer）→ 点击重排（Navboost）→ 政策终排（Superroot/Twiddlers）→ AI Overviews 的 <strong>8 步完整端到端管道</strong>；④ 三个真实网站 URL 在整套管道中的逐字段全链路演示。
+    </p>
+    <div class="meta-strip">
+      <span><strong>信息来源严格标注：</strong></span>
+      <span class="tag official">官方公开</span><span>Google Search Central / 专利 / 质量评估指南 QRG</span>
+      <span class="tag trial">DOJ 庭审</span><span>U.S. v. Google (2023–2024) 高管证词与公开 Exhibits</span>
+      <span class="tag leak">泄露 Proto</span><span>2024 Google Content Warehouse API (v0.4.0) 真实字段名与原注释</span>
+      <span class="tag infer">行业推演</span><span>基于字段注释与庭审逻辑的数值示例与数学等价建模（Google 未公开生产权重）</span>
+    </div>
+  </header>
+
+  <!-- ==================== CHAPTER 1: DESIGN & ARCHITECTURE ==================== -->
+  <section class="ch" id="ch1">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2>核心设计思想与五层全景架构：Google 为什么要拆得这么细？</h2>
+    </div>
+
+    <p>在早期搜索引擎时代（PageRank 时代），一个页面的权威度几乎等同于“链接图谱算出来的域名分 / 页面入链分”。但在现代互联网环境下，<strong>单一全局站点分（Monolithic Domain Score）会同时触发四个灾难性失效</strong>：</p>
+    <ul>
+      <li><strong>失效 1 · 巨型平台/综合门户的粒度污染</strong>：<code>youtube.com</code>、<code>reddit.com</code>、<code>medium.com</code> 或大型新闻门户旗下有成千上万个完全独立的创作者、子版块或外包频道。按主域一锅端打分，会导致优质频道与垃圾频道互相污染。</li>
+      <li><strong>失效 2 · 权威站点的“跨界光环滥用”（Topical Drift &amp; Parasite SEO）</strong>：高权威新闻站或大学官网如果出租子目录给第三方发信用卡推荐、优惠券或博彩软文，或者权威站点发布与其主业完全无关的内容，裸域名高分会把这些页面直接送进首页 Top 3。</li>
+      <li><strong>失效 3 · 垂直内容农场的“伪专业欺骗”</strong>：如果系统简单认为“只写一个主题的网站 = 专业权威”，那么专门用 AI 批量生成 5,000 篇贷款或减肥水文的垂直站群，其主题聚焦度会高达 0.98，反而击败综合大站。</li>
+      <li><strong>失效 4 · 在线 Serving 的毫秒级算力天花板</strong>：Google 每秒处理十万级查询，不可能在在线检索时临时去扫描一个网站的几万篇文章来判断“这个站专不专业”。</li>
+    </ul>
+
+    <div class="callout blue">
+      <strong>Google 的核心架构解法 —— “四维正交解耦 + 离线重算 / 在线查表”</strong> <span class="tag trial">DOJ 庭审</span> <span class="tag leak">泄露 Proto</span><br>
+      Google 在 DOJ 庭审展示文档中把排序主干拆解为 <strong>Topicality（相关性 <span class="math-inline"><span class="mi">T</span><sup>*</sup></span>）</strong> 与 <strong>Quality（质量权威 <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span>）</strong> 两条正交支柱，并在内部把 <span class="math-inline"><span class="mi">Q</span><sup>*</sup></span> 与站点主题体系进一步拆解为 <strong>五个严格分层的子系统</strong>：<br>
+      1. <strong>先切物理边界（Site Chunking）</strong>：用 <code>siteChunk</code> / <code>secondarySiteChunk</code> 把“谁跟谁是一伙的”切清楚，而不是盲信主域名。<br>
+      2. <strong>再算站点底盘（NSR Core）</strong>：在切好的每个 chunk 上独立汇总链接、Chrome 浏览、导航点击、杂乱度、YMYL 垂类分，生成静态底盘分 <code>hostNsr</code> / <code>nsr</code>。<br>
+      3. <strong>再刻画主题几何（Topic Embeddings）</strong>：在连续向量空间里同时存页面向量 <code>pageEmbedding</code> 和站点质心 <code>siteEmbedding</code>，算出站点有多专一（<code>siteFocusScore</code>）以及这篇网页偏离主业有多远（<code>siteRadius</code>）。<br>
+      4. <strong>再验单页成色（Page Quality）</strong>：抛开站点光环，单独用 LLM 努力度 <code>contentEffort</code>、原创度 <code>originalContentScore</code>、极低质分类器 <code>vlq</code> 给单页打差值修正（Delta）。<br>
+      5. <strong>最后靠行为与政策终审（Navboost + Twiddlers）</strong>：用 13 个月真实用户点击满意度（<code>goodClicks</code> / <code>badClicks</code> / <code>lastLongestClicks</code>）修正排序，并由 C++ 终排插件（Twiddlers）执行 Topic Authority 提权与 Site Reputation Abuse 降权。
+    </div>
+
+    <div class="figure">
+      <div class="fig-head">
+        <span>图 1 · Google 站点主题与权威评估体系五层全景架构图</span>
+        <span class="fig-sub">从离线数据生产（Alexandria）到在线毫秒级 Serving（Mustang → Superroot → AI Overviews）</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 1120 470" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background stage bands -->
+          <rect x="10" y="10" width="440" height="450" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5,4"/>
+          <text x="24" y="32" font-size="12.5" font-weight="800" font-family="Consolas,monospace" fill="#1D4ED8">OFFLINE BATCH PIPELINES（Alexandria / Goldmine）</text>
+
+          <rect x="470" y="10" width="210" height="450" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="5,4"/>
+          <text x="484" y="32" font-size="12.5" font-weight="800" font-family="Consolas,monospace" fill="#B45309">INDEXING &amp; STORAGE</text>
+
+          <rect x="700" y="10" width="410" height="450" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="5,4"/>
+          <text x="714" y="32" font-size="12.5" font-weight="800" font-family="Consolas,monospace" fill="#B91C1C">ONLINE SERVING（&lt; 100ms P99）</text>
+
+          <!-- LAYER 1: Site Chunking -->
+          <rect x="24" y="48" width="412" height="82" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+          <rect x="24" y="48" width="412" height="24" fill="#1D4ED8"/>
+          <text x="34" y="64" font-size="11.8" font-weight="700" fill="#FFFFFF">Layer 1 · 站点切块层（SiteChunker / NsrChunksProto）</text>
+          <text x="34" y="88" font-size="11.4" font-family="Consolas,monospace" fill="#0F172A">siteChunk (HOST_LEVEL_V3) · secondarySiteChunk</text>
+          <text x="34" y="106" font-size="11.4" font-family="Consolas,monospace" fill="#475569">siteChunkSource · nsrdataFromFallbackPatternKey</text>
+          <text x="34" y="122" font-size="10.8" fill="#1D4ED8">职责：把大域名拆成同质独立评估单元，解决子域/频道/外包目录隔离</text>
+
+          <!-- LAYER 2: NSR Core -->
+          <rect x="24" y="144" width="412" height="92" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <rect x="24" y="144" width="412" height="24" fill="#334155"/>
+          <text x="34" y="160" font-size="11.8" font-weight="700" fill="#FFFFFF">Layer 2 · 站点底盘与垂类权威层（QualityNsrNsrData）</text>
+          <text x="34" y="184" font-size="10.4" font-family="Consolas,monospace" fill="#0F172A">hostNsr / nsr · sitePr · siteLinkIn · chromeInTotal</text>
+          <text x="34" y="201" font-size="10.4" font-family="Consolas,monospace" fill="#0F172A">pnav · clutterScore · siteAutopilotScore · smallPersonalSite</text>
+          <text x="34" y="218" font-size="9.8" font-family="Consolas,monospace" fill="#B91C1C">ymylHealth · ymylNewsV2 · shoppingScore · isElectionAuthority</text>
+
+          <!-- LAYER 3: Topic Embeddings -->
+          <rect x="24" y="250" width="412" height="92" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
+          <rect x="24" y="250" width="412" height="24" fill="#B91C1C"/>
+          <text x="34" y="266" font-size="11.8" font-weight="700" fill="#FFFFFF">Layer 3 · 主题向量几何层（TopicEmbeddings &amp; site2vec）</text>
+          <text x="34" y="290" font-size="10.4" font-family="Consolas,monospace" fill="#0F172A">pageEmbedding · siteEmbedding · site2vecEmbeddingEncoded</text>
+          <text x="34" y="308" font-size="10.8" font-family="Consolas,monospace" fill="#B91C1C">siteFocusScore（站点聚焦度）· siteRadius（单页偏离半径）</text>
+          <text x="34" y="326" font-size="10.6" fill="#475569">versionId（向量空间版本锁，防止跨模型版本混算余弦距离）</text>
+
+          <!-- LAYER 4: Page Quality -->
+          <rect x="24" y="356" width="412" height="90" fill="#ECFDF5" stroke="#047857" stroke-width="1.4"/>
+          <rect x="24" y="356" width="412" height="24" fill="#047857"/>
+          <text x="34" y="372" font-size="11.8" font-weight="700" fill="#FFFFFF">Layer 4 · 单页质量与原创成色层（QualityNsrPQData）</text>
+          <text x="34" y="396" font-size="10.1" font-family="Consolas,monospace" fill="#0F172A">contentEffort(LLM) · originalContentScore · vlq · page2vecLq</text>
+          <text x="34" y="414" font-size="10.1" font-family="Consolas,monospace" fill="#0F172A">deltaNsr · deltaPageQuality · deltaSubchunkAdjustment</text>
+          <text x="34" y="432" font-size="10.1" font-family="Consolas,monospace" fill="#475569">tofu · chard · keto · rhubarb · numOffdomainAnchors</text>
+
+          <!-- Arrows Offline -> Index -->
+          <line x1="436" y1="245" x2="480" y2="245" stroke="#0F172A" stroke-width="2"/>
+          <polygon points="484,245 474,239 474,251" fill="#0F172A"/>
+
+          <!-- MIDDLE: CompositeDoc / PerDocData / Mustang -->
+          <rect x="486" y="72" width="178" height="186" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+          <rect x="486" y="72" width="178" height="30" fill="#B45309"/>
+          <text x="575" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">CompositeDoc / PerDocData</text>
+          <text x="575" y="120" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">文档级全量特征档案袋</text>
+          <text x="575" y="140" text-anchor="middle" font-size="10.8" fill="#374151">· 汇总单页 + 所属 siteChunk</text>
+          <text x="575" y="158" text-anchor="middle" font-size="10.8" fill="#374151">· 压缩/量化成紧凑字节流</text>
+          <text x="575" y="176" text-anchor="middle" font-size="10.8" fill="#374151">· 裁剪超重中间字段</text>
+          <text x="575" y="194" text-anchor="middle" font-size="10.4" fill="#B45309">(如 subchunkData 不入内存)</text>
+          <text x="575" y="218" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">↓ 分级存储至索引层</text>
+          <text x="575" y="238" text-anchor="middle" font-size="10.4" fill="#6B7280">RAM (高频) / SSD / HDD</text>
+
+          <rect x="486" y="282" width="178" height="148" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/>
+          <rect x="486" y="282" width="178" height="28" fill="#334155"/>
+          <text x="575" y="300" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">Navboost / CrapsData</text>
+          <text x="575" y="326" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">13 个月用户点击行为库</text>
+          <text x="575" y="346" text-anchor="middle" font-size="10.8" font-family="Consolas,monospace" fill="#1D4ED8">goodClicks / badClicks</text>
+          <text x="575" y="364" text-anchor="middle" font-size="10.8" font-family="Consolas,monospace" fill="#1D4ED8">lastLongestClicks</text>
+          <text x="575" y="384" text-anchor="middle" font-size="10.4" fill="#475569">按 Query × 国家 × 设备分桶</text>
+          <text x="575" y="402" text-anchor="middle" font-size="10.4" fill="#475569">同步回流喂养 pnav 等信号</text>
+
+          <!-- Arrows Index -> Online -->
+          <line x1="664" y1="165" x2="710" y2="115" stroke="#B45309" stroke-width="1.8"/>
+          <polygon points="713,112 703,115 709,122" fill="#B45309"/>
+          <line x1="664" y1="350" x2="710" y2="235" stroke="#334155" stroke-width="1.8"/>
+          <polygon points="712,231 704,238 712,242" fill="#334155"/>
+
+          <!-- RIGHT: Online Serving -->
+          <!-- Step 1: Mustang / Ascorer -->
+          <rect x="716" y="54" width="380" height="86" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.4"/>
+          <text x="728" y="75" font-size="12.2" font-weight="800" fill="#B91C1C">① Mustang / Ascorer（主检索与基础打分）</text>
+          <text x="728" y="95" font-size="11.2" fill="#111827">· 结合相关性 T*(q,d) 与静态质量先验 Q*(NSR + PQ)</text>
+          <text x="728" y="113" font-size="11.2" fill="#374151">· 毫秒级扫描倒排与 PerDocData，产出初始 Top-K 候选</text>
+          <text x="728" y="130" font-size="10.6" fill="#6B7280">注：此处已排除大量低质量/极度离题垃圾页</text>
+
+          <line x1="906" y1="140" x2="906" y2="160" stroke="#0F172A" stroke-width="1.6"/>
+          <polygon points="906,163 901,154 911,154" fill="#0F172A"/>
+
+          <!-- Step 2: Neural Rerank + Navboost -->
+          <rect x="716" y="165" width="380" height="88" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="728" y="186" font-size="12.2" font-weight="800" fill="#1D4ED8">② 神经精排（RankBrain / DeepRank）+ Navboost</text>
+          <text x="728" y="206" font-size="11.2" fill="#111827">· 神经语义理解 + 向量空间中匹配 Query 与站点/单页主题</text>
+          <text x="728" y="224" font-size="11.2" fill="#374151">· Navboost 注入历史点击满意度（长停留提权、秒退降权）</text>
+          <text x="728" y="242" font-size="10.6" fill="#6B7280">· 针对 Top 几百篇候选进行高成本精细重排</text>
+
+          <line x1="906" y1="253" x2="906" y2="273" stroke="#0F172A" stroke-width="1.6"/>
+          <polygon points="906,276 901,267 911,267" fill="#0F172A"/>
+
+          <!-- Step 3: Superroot & Twiddlers -->
+          <rect x="716" y="278" width="380" height="92" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
+          <text x="728" y="299" font-size="12.2" font-weight="800" fill="#B91C1C">③ Layer 5 · Superroot &amp; Twiddlers（C++ 终排规则插件）</text>
+          <text x="728" y="319" font-size="11.2" fill="#111827">· Topic Authority：新闻/垂类对口一手报道提权</text>
+          <text x="728" y="337" font-size="11.2" fill="#111827">· Site Reputation Abuse：寄生外包目录降权与剥离光环</text>
+          <text x="728" y="355" font-size="11.2" fill="#374151">· YMYL 强门控（消费 ymylHealth/NewsV2）+ 多样性打散</text>
+
+          <line x1="906" y1="370" x2="906" y2="390" stroke="#6D28D9" stroke-width="1.6"/>
+          <polygon points="906,393 901,384 911,384" fill="#6D28D9"/>
+
+          <!-- Step 4: Output SERP + AI Overviews -->
+          <rect x="716" y="395" width="380" height="52" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+          <text x="906" y="417" text-anchor="middle" font-size="12" font-weight="800" fill="#6D28D9">④ 终排输出：经典 SERP 蓝链 ｜ AI Overviews / AI Mode</text>
+          <text x="906" y="436" text-anchor="middle" font-size="10.8" fill="#374151">AI 搜索复用同一底层索引与主题权威信号做 Grounding 与 Citation 选源</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>架构设计精髓</strong>：整套体系把所有需要“跨数万网页聚合统计”的重计算（站点切块、site2vec、质心与聚焦度、LLM 内容努力度）全部压在 <strong>离线批处理（Alexandria / Goldmine）</strong> 侧完成，并经量化压缩打包进 <code>PerDocData</code>；在线 <code>Ascorer</code> 与 <code>Superroot</code> 只做微秒级查表、向量点积和模块化规则调权（Twiddlers）。</div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 2: PROTO HIERARCHY ==================== -->
+  <section class="ch" id="ch2">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2>Google 内部数据容器的层级关系：这些 Proto 之间怎么组装在一起？</h2>
+    </div>
+    <p>很多工程师第一次看 Google Content Warehouse API 泄露文档时会一头雾水：为什么同一个概念（如 <code>siteChunk</code>、<code>siteFocusScore</code>、<code>tofu</code>）会出现在不同的 Proto 里？核心原因是 Google 采用<strong>“站点表计算 → 合并挂靠到单页档案袋（CompositeDoc / PerDocData）→ 裁剪后写入在线内存索引”</strong>的嵌套组装结构：</p>
+
+    <pre class="proto"><span class="cm">// Google 索引侧单个网页（Document）所携带的权威与主题特征总览（基于泄露 Proto 结构还原）</span>
+<span class="kw">message</span> <span class="ty">CompositeDoc</span> {
+  <span class="ty">PerDocData</span> per_doc_data = ...;             <span class="cm">// 在线打分核心档案袋（压缩态，进入 Mustang/Ascorer）</span>
+
+  <span class="cm">// 1. 站点切块归属信息（先决定“这篇 URL 归属于哪个站点/子板块”）</span>
+  <span class="ty">QualityNsrNsrChunksProto</span> nsr_chunks = ...; <span class="cm">// primaryChunk + secondaryChunks</span>
+
+  <span class="cm">// 2. 所属站点板块的整体质量与权威画像（从站点级 NSR 表 Join 到每一页）</span>
+  <span class="ty">QualityNsrNsrData</span> nsr_data = ...;          <span class="cm">// hostNsr, sitePr, pnav, clutterScore, ymyl*, site2vec...</span>
+
+  <span class="cm">// 3. 主题向量几何信息（页面向量 vs 站点向量、聚焦度、偏离半径）</span>
+  <span class="ty">QualityAuthorityTopicEmbeddings</span> topic_embeddings = ...;
+    <span class="cm">// 内部包含多个按 versionId 区分的 QualityAuthorityTopicEmbeddingsVersionedItem</span>
+
+  <span class="cm">// 4. 单页自身成色与差值修正（抛开站点光环，单独评判该 URL 的努力度/低质度/外链）</span>
+  <span class="ty">QualityNsrPQData</span> pq_data = ...;            <span class="cm">// contentEffort, vlq, page2vecLq, deltaNsr, tofu, chard...</span>
+
+  <span class="cm">// 5. 原创度与历史点击反馈（与 NSR 协同用于精排与终排）</span>
+  <span class="ty">float</span> original_content_score = ...;        <span class="cm">// 单页原创度（特别用于避免误杀短小但高价值页面）</span>
+  <span class="ty">QualityNavboostCrapsCrapsData</span> craps = ...; <span class="cm">// goodClicks, badClicks, lastLongestClicks</span>
+}</pre>
+
+    <div class="callout amber">
+      <strong>一个极容易搞混的工程事实：为什么 <code>siteFocusScore</code> 和 <code>siteRadius</code> 同时关联到单页文档？</strong><br>
+      因为在线检索 <code>Ascorer</code> 是按 <strong>Document（单页）</strong> 粒度并发打分的，不可能在线实时去跨机器查一张巨大的“全网站点表”。所以 Google 在离线建库阶段，就已经通过 <code>siteChunk</code> 把算好的站点级属性（<code>hostNsr</code>、<code>siteEmbedding</code>、<code>siteFocusScore</code>、<code>siteRadius</code> 等）<strong>冗余反范式化（Denormalize）并压缩写入到了每一个网页的 <code>PerDocData</code> / <code>CompositeDoc</code> 中</strong>。这种“空间换时间”的设计，正是线上能在几十毫秒内同时拿到站点与页面双层信号的关键。
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 3: CHUNKING & NSR FIELDS ==================== -->
+  <section class="ch" id="ch3">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2>核心字段百科（上）：站点切块（Site Chunking）与站点底盘（<code>QualityNsrNsrData</code>）</h2>
+    </div>
+    <p>下面逐一拆解 Google 在<strong>“划分站点边界”</strong>和<strong>“评估站点底盘权威”</strong>阶段使用的核心字段。每一条均给出：<strong>字段名与类型 → 精准含义与设计动机 → 真实网站 URL 与数值例子</strong>。</p>
+
+    <h3 class="blue">3.1 站点切块与冷启动回退字段（<code>QualityNsrNsrChunksProto</code> &amp; <code>QualityNsrNsrData</code>） <span class="tag leak">泄露 Proto</span></h3>
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:24%">字段名 / 类型 / 来源</th>
+          <th style="width:35%">精准含义与为什么 Google 要设计它</th>
+          <th style="width:41%">具体实例（URL → 字段值与效果）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="field-name">siteChunk</span>
+            <span class="field-meta">类型：<code>string</code></span>
+            <span class="field-meta">所属：<code>QualityNsrNsrData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>主站点分块 ID（Primary NSR sitechunk）</strong>。源码注释指向 <code>quality/nsr/util/sitechunker.h</code>：绝大多数情况下，它等于规范化后的 <strong><code>HOST_LEVEL_V3</code></strong>（即协议无关的 Host/子域名）；但在特定大型内容托管平台，可通过页面结构化标记或规则<strong>下沉到创作者频道/专栏级</strong>。<br>
+            <strong>设计目的</strong>：杜绝“大平台一锅端”，让不同子域或大平台上的独立创作者各自积累信用。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 普通官网：<code>https://www.mayoclinic.org/diseases/...</code> → <code>siteChunk = "mayoclinic.org"</code><br>
+              · 独立子域：<code>https://docs.python.org/3/...</code> → <code>siteChunk = "docs.python.org"</code>（与 <code>wiki.python.org</code> 物理隔离）<br>
+              · UGC 平台下沉：<code>https://www.youtube.com/@Veritasium/...</code> → <code>siteChunk</code> 下沉为该频道专属标识，而非全站 <code>youtube.com</code>。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">secondarySiteChunk</span>
+            <span class="field-meta">类型：<code>string</code></span>
+            <span class="field-meta">所属：<code>QualityNsrNsrData</code> / <code>NsrChunksProto</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>次级更细粒度分块 ID</strong>。原注释明确指出：“当存在时，提供比 <code>siteChunk</code> 更细粒度的子站点切分”。<br>
+            <strong>设计目的</strong>：现代大型站点经常把完全不同业务挂在同一 Host 的不同路径下（如新闻站里的产品导购栏目、财经站里的外包信用卡顾问目录、论坛里的不同子版块）。仅靠 Host 切不开，必须靠 <code>secondarySiteChunk</code> 实现<strong>目录级/版块级独立评分与隔离</strong>。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>https://www.nytimes.com/wirecutter/reviews/best-mattress/</code><br>
+              → <code>siteChunk = "nytimes.com"</code><br>
+              → <code>secondarySiteChunk = "nytimes.com/wirecutter"</code>（评测业务独立算聚焦度与权威，不与时政新闻混为一谈）<br>
+              · <code>https://www.forbes.com/advisor/credit-cards/...</code><br>
+              → <code>secondarySiteChunk = "forbes.com/advisor"</code>（独立审计是否触发寄生 SEO 降权）<br>
+              · <code>https://www.reddit.com/r/MachineLearning/...</code><br>
+              → <code>secondarySiteChunk = "reddit.com/r/MachineLearning"</code>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteChunkSource</span>
+            <span class="field-meta">类型：<code>string / enum</code></span>
+            <span class="field-meta">所属：<code>QualityNsrNsrData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>分块来源追踪标签</strong>（由内部 Goldmine 的 <code>SitechunksAnnotator</code> 生成）。记录当前这条 <code>siteChunk</code> 规则是通过默认 Host 切分、页面标记提取、还是特定实验规则生成的。<br>
+            <strong>设计目的</strong>：工程排障与 A/B 实验归因——当某批站点切块策略上线导致流量波动时，工程师能立刻定位是哪一条切块来源导致的。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 常规网站：标注来自默认 <code>HOST_LEVEL_V3</code> 规则。<br>
+              · 某大型博客平台：标注来自特定 <code>markup / pattern</code> 提取器，方便在线下回溯覆盖率与误切率。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">nsrdataFromFallbackPatternKey</span>
+            <span class="field-meta">类型：<code>bool</code></span>
+            <span class="field-meta">所属：<code>QualityNsrNsrData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>冷启动回退标志位</strong>。当一个新建立的 <code>secondarySiteChunk</code> 或小站没有足够页面/行为数据独立算出可靠 NSR 时，系统会按模式键（Pattern Key，如同站父块均值）进行<strong>回退填充</strong>，并将此布尔位设为 <code>true</code>。<br>
+            <strong>设计目的</strong>：防冷启动误杀，同时诚实地向下游暴露“这个分数是借来的、置信度较低”，避免下游 Twiddler 把回退分当成铁打的实测高分。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 案例：<code>nytimes.com</code> 刚上线一个新专栏 <code>nytimes.com/cooking-kids/</code>，目前只发了 18 篇文章。<br>
+              · 系统无法独立算出可靠 NSR，于是临时回退继承 <code>nytimes.com</code> 的部分先验，同时标记 <code>nsrdataFromFallbackPatternKey = true</code>；等文章积累过阈值（如几百篇）并有点击数据后，翻转为 <code>false</code>，彻底独立评分。
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 站点底盘权威、行为与垂类资质字段（<code>QualityNsrNsrData</code>） <span class="tag leak">泄露 Proto</span></h3>
+    <p>站点切块完成后，Google 会为每一个 <code>siteChunk</code> / <code>secondarySiteChunk</code> 聚合计算一整套宏观权威与质量画像。以下是 <code>QualityNsrNsrData</code> 中最关键的 13 个字段（注意：Google 内部并未用单一权重写死，而是由 NSR 模型综合多个基信号合成）：</p>
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:24%">字段名 / 类型 / 来源</th>
+          <th style="width:35%">精准含义与设计逻辑</th>
+          <th style="width:41%">具体实例（站型对比与取值示意 <span class="tag infer">示意值</span>）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="field-name">hostNsr / nsr</span>
+            <span class="field-meta">类型：<code>float</code>（通常归一化区间）</span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>Host 级 / 分块级核心站点权威基线分</strong>（NSR = New Site Rank / Normalized Site Rank，在 DOJ 庭审中与静态质量支柱 <strong><span class="math-inline"><span class="mi">Q</span><sup>*</sup></span></strong> 高度对应）。它是全站所有页面评分的“起跑线/底盘”。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>nih.gov</code> / <code>mayoclinic.org</code>：<code>nsr ≈ 0.92</code>（顶级公信力底盘）<br>
+              · 优质垂直科技博客（如 <code>stratechery.com</code>）：<code>nsr ≈ 0.78</code><br>
+              · 刚注册半年的 AI 批量采集站：<code>nsr ≈ 0.12</code>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">sitePr</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>站点级估算 PageRank</strong>。衡量整个 <code>siteChunk</code> 在全网超链接图谱中所获得的链接权重总和（区别于单页 PageRank，且受首页 PageRank / 信任种子距离传导影响）。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>wikipedia.org</code> 被全网亿级权威页引用 → <code>sitePr</code> 接近上限。<br>
+              · 一个刚上线 1 个月的新建独立站，即使文章写得很好，<code>sitePr</code> 依然极低，需要靠 <code>tofu</code> 等无历史预测器冷启动。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteLinkIn</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>该分块内页面的平均入链统计值</strong>（<code>site_link_in</code>）。衡量外链在站点内部是“全站均匀受认可”，还是“只有首页买了外链、内页全零入链”。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>stackoverflow.com</code>：大量具体问答内页被 GitHub、技术博客直接引用 → <code>siteLinkIn</code> 极高。<br>
+              · 某 SEO 垃圾站只给首页刷外链，1 万篇内页无人引用 → <code>siteLinkIn</code> 极低。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">chromeInTotal</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>来自 Chrome 浏览器的全站真实访问总量聚合信号</strong>。衡量真实人类用户在浏览器里直接访问、收藏、停留该站点的真实品牌规模（不仅限于从 Google 搜索点进去的流量）。<br>
+            <strong>设计目的</strong>：黑帽 SEO 可以刷外链、堆关键词，但极难伪造海量真实 Chrome 用户的直接访问与品牌回访。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>espn.com</code> / <code>bbc.com</code>：海量用户直接输入网址或从书签打开 → <code>chromeInTotal</code> 极高，直接印证真实品牌知名度。<br>
+              · 纯靠搜长尾词骗流量的内容农场：几乎零直接访问 → <code>chromeInTotal</code> 极低。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">pnav / pnavClicks</span>
+            <span class="field-meta">类型：<code>float / int</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>导航性查询点击占比与分母计数</strong>（Navigational Query Clicks）。统计有多少用户是直接冲着这个网站名字来搜的（例如直接搜 “mayo clinic diabetes” 或 “wirecutter headphones”）。<br>
+            <strong>设计目的</strong>：品牌需求（Brand Demand）是衡量机构权威最难作弊的指标。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 用户经常在搜索词里主动加上 “reddit” 或 “mayo clinic” 或 “mdn” → 这些站点的 <code>pnav</code> 与 <code>pnavClicks</code> 非常高。<br>
+              · 无人认识的贴牌 SEO 评测站（如 <code>best-blender-reviews-2025.com</code>）→ <code>pnav ≈ 0</code>。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">clutterScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>站点/分块级杂乱度惩罚分（Delta Site Clutter）</strong>。衡量整个板块是不是充斥着满屏弹窗、密集联盟广告、诱导性侧边栏、大量无意义分页和低质模板噪音。<br>
+            <strong>设计目的</strong>：与主题聚焦度正交——哪怕一个站很专注写食谱，如果每页都要翻 10 屏广告才能看到配料表，<code>clutterScore</code> 会直接扣分。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 典型广告堆砌型菜谱站（正文只有 200 字，插了 12 个贴片广告+自动播放视频弹窗）→ <code>clutterScore</code> 极高（负面）。<br>
+              · <code>developer.mozilla.org</code>（极简文档排版、无干扰广告）→ <code>clutterScore ≈ 0</code>。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteAutopilotScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>自动化/程序化生成倾向聚合分</strong>（原注释：<em>Aggregated value of url autopilot scores for this sitechunk</em>）。把该分块下所有 URL 的自动化模板生成/无人值守特征聚合到站点层。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某站批量套用模板生成 50 万页“北京到上海机票多少钱 / 北京到广州机票多少钱…”且无真实动态票价数据 → <code>siteAutopilotScore</code> 飙高，触发批量内容滥用降权。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">healthScore &amp;<br>ymylHealthScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>医疗健康垂类分 &amp; YMYL（Your Money Your Life）医疗高危分类分</strong>（注释提及内部设计文档 <code>go/ymyl-classifier-dd</code>）。区分普通健身养生内容与涉及诊断、用药、手术的高风险医学内容，并评估该站是否具备医疗专业背书。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>cdc.gov</code> / <code>clevelandclinic.org</code>：高 <code>ymylHealthScore</code> + 高 <code>nsr</code> → 医学查询白名单级可信度。<br>
+              · 某娱乐八卦站发了一篇“偏方治糖尿病” → 页面命中 YMYL 医疗风险，但站点无医疗资质背书 → 被严厉压制。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">ymylNewsV2Score</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>YMYL 新闻与高敏感时政/财经新闻可信度预测分</strong>。专门面向突发新闻、选举、金融政策、公共安全等高风险新闻场景，决定该站点是否具备权威新闻源资质。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>reuters.com</code> / <code>apnews.com</code>：高 <code>ymylNewsV2Score</code>，突发重大事件时优先进入 Top Stories 与首页首位。<br>
+              · 情绪化标题党自媒体转载站：哪怕热点跟得再快，<code>ymylNewsV2Score</code> 极低。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">shoppingScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>站点/分块级电商购物属性分</strong>。判断当前 <code>siteChunk</code> 本质上是一个商品交易商城，还是一个纯评测/百科信息站。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>amazon.com</code> / <code>bestbuy.com</code>：高 <code>shoppingScore</code>（当用户搜“buy iphone 16”交易意图时提权）。<br>
+              · <code>rtings.com</code>（纯实验室测评，不直接卖货）：低 <code>shoppingScore</code>，但在“best oled tv review”调研意图下极高权威。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">isElectionAuthority</span>
+            <span class="field-meta">类型：<code>bool</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>官方选举/公共政务权威布尔标记</strong>（同类还有疫情时期的 <code>isCovidLocalAuthority</code>）。由 Google 公民信息核验系统计算并注入，对极端高危的投票、选区、公共卫生查询起硬性信任兜底作用。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 美国各州州务卿官网（如 <code>sos.ca.gov</code>）：<code>isElectionAuthority = true</code>，搜“how to register to vote in California”时几乎锁定 Top 1，防止虚假投票信息劫持。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">smallPersonalSite</span>
+            <span class="field-meta">类型：<code>float / bool</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>小型独立个人站点/博客识别信号</strong>。用于识别真实个人博主、独立研究者或爱好者的非商业小站，在 Twiddler 层可用于保护或扶持优质独立内容，防止大厂商业内容垄断全网搜索结果。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某资深内核工程师的个人技术博客（如 <code>jvns.ca</code> / <code>brendangregg.com</code>）：流量和外链体量远不如大媒体的千分之一，但识别为高质 <code>smallPersonalSite</code> 后，可在深度技术查询中击败大站水文。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">clusterUplift &amp;<br>nsrOverrideBid &amp;<br>versionedData</span>
+            <span class="field-meta">类型：<code>Message / float / repeated</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>实验提权、紧急覆写与多版本灰度基础设施</strong>：<br>
+            · <code>clusterUplift</code>：对特定站点聚类群组施加实验性提权（Tundra 测试框架）。<br>
+            · <code>nsrOverrideBid</code>：原注释写明 <em>"used in Q* for emergency overrides"</em>，极端安全事故时用于紧急覆写站点分（后迁入新 proto）。<br>
+            · <code>versionedData</code>：并行存储多版本 NSR 模型输出，支持全网无停机灰度验证。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 当 Google 准备发布 Core Update（核心算法更新）时，先在离线把新版 NSR 写入 <code>versionedData[v_next]</code>，在线开 1% 流量对比新旧版本点击满意度和人工 Rater 评分，确认无误再全量切流。
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ==================== CHAPTER 4: TOPIC EMBEDDINGS & PAGE QUALITY ==================== -->
+  <section class="ch" id="ch4">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2>核心字段百科（下）：主题向量几何（<code>TopicEmbeddings</code>）与单页成色（<code>PQData</code> / <code>Navboost</code>）</h2>
+    </div>
+
+    <h3 class="amber">4.1 主题向量几何核心字段（<code>QualityAuthorityTopicEmbeddingsVersionedItem</code> &amp; <code>site2vec</code>） <span class="tag leak">泄露 Proto</span></h3>
+    <p>这是 Google 整个“站点主题权威”体系最惊艳的数学核心：Google <strong>不再依赖死板的人工目录树</strong>（如把全网硬塞进 500 个固定分类），而是把每一篇网页、每一个 <code>siteChunk</code> 都投射进同一个高维语义球面空间，用几何位置和离散半径精准刻画<strong>“这个站主业是什么、有多专注、这篇网页有没有跑题”</strong>。</p>
+
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:24%">字段名 / 类型 / 来源</th>
+          <th style="width:35%">原注释语义与数学几何含义</th>
+          <th style="width:41%">具体实例（真实网站对比与数值示意 <span class="tag infer">示意值</span>）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="field-name">pageEmbedding</span>
+            <span class="field-meta">类型：<code>bytes / compressed vector</code></span>
+            <span class="field-meta">所属：<code>TopicEmbeddingsVersionedItem</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>单页主题向量（压缩态）</strong>。将当前网页的标题、正文核心语义编码为一个高维稠密向量（并做标量/乘积量化压缩，以便装进 <code>PerDocData</code>）。代表“这篇网页在语义空间里的精确坐标点”。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 页面 A（<code>mayoclinic.org/.../insulin-therapy</code>）：向量落在<strong>【临床医学 / 内分泌 / 胰岛素】</strong>子空间。<br>
+              · 页面 B（某体育站突然发的一篇“加密货币交易所开户返佣”）：向量飞到<strong>【金融 / 虚拟货币】</strong>子空间，远离该站其余 99% 的体育文章。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteEmbedding &amp;<br>site2vecEmbeddingEncoded</span>
+            <span class="field-meta">类型：<code>bytes / encoded string</code></span>
+            <span class="field-meta">所属：<code>TopicEmbeddings</code> &amp; <code>NsrData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>站点/分块级主题向量（压缩态）</strong>。把整个 <code>siteChunk</code> 下所有代表性页面的向量聚合而成的“站点语义重心/画像向量”（类似站点级的 Word2Vec/Doc2Vec）。<br>
+            <strong>设计目的</strong>：① 作为计算 <code>siteRadius</code> 的中心锚点；② 寻找语义相似站点群组（同类站点聚类）；③ 在线直接衡量站点主业与用户 Query 的语义贴合度。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>allrecipes.com</code> 的 <code>siteEmbedding</code> 稳稳落在<strong>【烹饪与食谱】</strong>区域中心，在向量空间中与 <code>seriouseats.com</code>、<code>foodnetwork.com</code> 距离极近，与 <code>ieee.org</code> 几乎正交（余弦相似度接近 0）。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteFocusScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="field-meta">所属：<code>TopicEmbeddingsVersionedItem</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>站点主题聚焦度</strong>。原注释直白明了：<em>"Number denoting how much a site is focused on one topic."</em><br>
+            数学上等价于该 <code>siteChunk</code> 内所有页面向量向站点重心 <code>siteEmbedding</code> 靠拢的平均紧密程度（球面平均向量模长 / 集中度）。<br>
+            <strong>关键注意</strong>：高 <code>siteFocusScore</code> <strong>本身不等于高权威</strong>！它是一个“场景调节器”——告诉系统“这是一个垂直专精站，还是一个大杂烩综合门户”。
+          </td>
+          <td>
+            <div class="ex-box">
+              · <code>chess.com</code>（99% 内容围绕国际象棋）：<code>siteFocusScore ≈ 0.91</code>（高度聚焦）<br>
+              · <code>mayoclinic.org</code>（几乎全站都是医学疾病与诊疗）：<code>siteFocusScore ≈ 0.85</code>（强垂直）<br>
+              · <code>forbes.com</code>（财经+科技+生活方式+导购+教育）：<code>siteFocusScore ≈ 0.34</code>（综合宽泛）<br>
+              · <code>wikipedia.org</code>（全人类百科全书）：<code>siteFocusScore ≈ 0.15</code>（极度宽泛，但因 <code>nsr</code> 极高仍极权威）
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">siteRadius</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="field-meta">所属：<code>TopicEmbeddingsVersionedItem</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>单页相对站点中心的偏离半径</strong>。原注释明确写明：<em>"The measure of how far page_embeddings deviate from the site_embedding."</em><br>
+            <strong>设计目的</strong>：抓出<strong>“借高权威垂直站的壳，发跨界跑题文”</strong>的页面！当一个站本身 <code>siteFocusScore</code> 很高（说明主业边界极清晰），突然冒出一篇 <code>siteRadius</code> 异常巨大的页面，系统立刻判定为<strong>“离群越界（Off-topic Outlier）”</strong>，阻止该页白嫖主站的高 <code>nsr</code>。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 场景 1（正常在圈内）：<code>mayoclinic.org</code> 上一篇讲“高血压饮食”的文章，离站点中心极近 → <code>siteRadius</code> 很小（正常继承高 <code>nsr</code>）。<br>
+              · 场景 2（垂直站跨界跑题）：某权威地方水务/政务官网（<code>siteFocusScore = 0.82</code>）被挂了一篇“2025 最佳在线赌场/网贷攻略” → <code>pageEmbedding</code> 飞出十万八千里 → <code>siteRadius</code> 异常爆表 → 剥离站点光环！<br>
+              · 场景 3（综合门户不误伤）：<code>wikipedia.org</code> 任一词条离全站均值都很远，但因其 <code>siteFocusScore</code> 本身极低，系统知道“综合站天然半径大”，不会误罚。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">versionId</span>
+            <span class="field-meta">类型：<code>int64 / uint32</code></span>
+            <span class="field-meta">所属：<code>TopicEmbeddingsVersionedItem</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>向量模型版本号</strong>。Google 索引库有数千亿文档，新旧 Embedding 模型全网重算需要数周。如果 V1 模型算出的 <code>pageEmbedding</code> 和 V2 模型算出的 <code>siteEmbedding</code> 混算距离，结果完全是乱码。<br>
+            <strong>设计目的</strong>：父容器 <code>QualityAuthorityTopicEmbeddings</code> 以 <code>repeated VersionedItem</code> 并行存放多个版本，严禁跨 <code>versionId</code> 做向量运算，实现零停机平滑升级。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某页面 Proto 同时存有 <code>versionId = 4</code>（当前线上生效）与 <code>versionId = 5</code>（后台正在全网回扫的新版大模型向量）。<br>
+              · 等全网覆盖率达到 99.9% 且 A/B 达标后，在线服务一键切换读取 <code>versionId = 5</code>，再异步清理旧版。
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 图 2: 几何直观示意图 -->
+    <div class="figure">
+      <div class="fig-head">
+        <span>图 2 · Google TopicEmbeddings 几何原理直观图：三类典型站点在语义球面上的分布差异</span>
+        <span class="fig-sub">为什么必须联合看 siteFocusScore（站有多聚）、siteRadius（页有多偏）与 hostNsr（站有多强）</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 1080 265" xmlns="http://www.w3.org/2000/svg">
+          <!-- Panel 1: Vertical Authority + Outlier -->
+          <rect x="10" y="10" width="340" height="245" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+          <rect x="10" y="10" width="340" height="28" fill="#1D4ED8"/>
+          <text x="180" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">类型 A · 强垂直权威站（如 mayoclinic.org）</text>
+          <!-- Normal cluster -->
+          <circle cx="145" cy="140" r="56" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="145" cy="140" r="6" fill="#1D4ED8"/>
+          <text x="145" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1D4ED8">siteEmbedding</text>
+          <!-- Cluster dots -->
+          <circle cx="122" cy="120" r="4" fill="#3B82F6"/><circle cx="165" cy="118" r="4" fill="#3B82F6"/>
+          <circle cx="130" cy="148" r="4" fill="#3B82F6"/><circle cx="170" cy="145" r="4" fill="#3B82F6"/>
+          <circle cx="148" cy="110" r="4" fill="#3B82F6"/><circle cx="116" cy="138" r="4" fill="#3B82F6"/>
+          <circle cx="155" cy="168" r="4" fill="#3B82F6"/>
+          <!-- Outlier dot -->
+          <line x1="145" y1="140" x2="296" y2="96" stroke="#B91C1C" stroke-width="1.8" stroke-dasharray="4,2"/>
+          <circle cx="296" cy="96" r="6.5" fill="#B91C1C"/>
+          <text x="296" y="82" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">跨界跑题页</text>
+          <text x="232" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">siteRadius 爆表!</text>
+          <text x="24" y="220" font-size="11" fill="#111827"><tspan font-weight="700">特征：</tspan>高 hostNsr · 高 siteFocusScore (~0.85)</text>
+          <text x="24" y="238" font-size="11" fill="#B91C1C"><tspan font-weight="700">结论：</tspan>圈内页全额继承高权威；红点离群页被拦</text>
+
+          <!-- Panel 2: Broad Portal / General Media -->
+          <rect x="370" y="10" width="340" height="245" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+          <rect x="370" y="10" width="340" height="28" fill="#047857"/>
+          <text x="540" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">类型 B · 综合门户/大百科（如 wikipedia.org）</text>
+          <circle cx="540" cy="132" r="72" fill="#ECFDF5" stroke="#047857" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <circle cx="540" cy="132" r="5" fill="#047857"/>
+          <text x="540" y="148" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">均值中心</text>
+          <!-- Wide scattered clusters -->
+          <circle cx="485" cy="95" r="4" fill="#10B981"/><circle cx="496" cy="86" r="4" fill="#10B981"/>
+          <circle cx="592" cy="92" r="4" fill="#10B981"/><circle cx="604" cy="105" r="4" fill="#10B981"/>
+          <circle cx="482" cy="168" r="4" fill="#10B981"/><circle cx="495" cy="176" r="4" fill="#10B981"/>
+          <circle cx="595" cy="166" r="4" fill="#10B981"/><circle cx="584" cy="178" r="4" fill="#10B981"/>
+          <circle cx="540" cy="74" r="4" fill="#10B981"/><circle cx="540" cy="188" r="4" fill="#10B981"/>
+          <text x="384" y="220" font-size="11" fill="#111827"><tspan font-weight="700">特征：</tspan>高 hostNsr · 低 siteFocusScore (~0.15)</text>
+          <text x="384" y="238" font-size="11" fill="#047857"><tspan font-weight="700">结论：</tspan>天然半径大不误伤；靠 secondarySiteChunk 细分</text>
+
+          <!-- Panel 3: Focused Low-Quality / Spam Farm -->
+          <rect x="730" y="10" width="340" height="245" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+          <rect x="730" y="10" width="340" height="28" fill="#B45309"/>
+          <text x="900" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">类型 C · 垂直 AI 站群/垃圾农场（高聚焦低质）</text>
+          <circle cx="900" cy="132" r="34" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="900" cy="132" r="5" fill="#B45309"/>
+          <circle cx="888" cy="122" r="4" fill="#F59E0B"/><circle cx="912" cy="124" r="4" fill="#F59E0B"/>
+          <circle cx="892" cy="144" r="4" fill="#F59E0B"/><circle cx="910" cy="142" r="4" fill="#F59E0B"/>
+          <circle cx="902" cy="116" r="4" fill="#F59E0B"/><circle cx="884" cy="134" r="4" fill="#F59E0B"/>
+          <text x="900" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">5,000 篇全写网贷/减肥水文，极度聚焦!</text>
+          <text x="744" y="220" font-size="11" fill="#111827"><tspan font-weight="700">特征：</tspan>高 Focus (~0.96)，但低 nsr + 低 contentEffort</text>
+          <text x="744" y="238" font-size="11" fill="#B45309"><tspan font-weight="700">结论：</tspan>被 PQData(vlq/Effort) 与 siteAutopilot 彻底拦截</text>
+        </svg>
+      </div>
+      <div class="fig-cap"><strong>核心洞察</strong>：高 <code>siteFocusScore</code> 只是“形状描述”，不是“好坏评判”。Google 把它与 <code>hostNsr</code>、<code>siteRadius</code> 和 <code>QualityNsrPQData</code> 联合使用：既防止综合站被误杀（类型 B），也防止垂直垃圾站借高聚焦上位（类型 C），精准打击高权威垂直站上的跑题/外包寄生页（类型 A 红点）。</div>
+    </div>
+
+    <div class="eq-card">
+      <div class="eq-head">
+        <span>数学补充 · 球面向量空间中 siteFocusScore 与 siteRadius 的标准工业等价表达</span>
+        <span class="tag infer">基于字段原注释的标准数学推演</span>
+      </div>
+      <div class="eq-row">
+        <span class="math">
+          <span class="mbar">v</span><sub><span class="mi">s</span></sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num">1</span>
+            <span class="den"><span class="mi">N</span><sub><span class="mi">s</span></sub></span>
+          </span>
+          <span class="sum-op"><span class="sup"><span class="mi">N</span><sub><span class="mi">s</span></sub></span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>=1</span></span>
+          <span class="mi">e</span><sub>page,<span class="mi">i</span></sub>,
+          &#8195;
+          <span class="mi">e</span><sub>site</sub>
+          <span>=</span>
+          <span class="frac">
+            <span class="num"><span class="mbar">v</span><sub><span class="mi">s</span></sub></span>
+            <span class="den"><span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub></span>
+          </span>,
+          &#8195;
+          <span class="mrm">Focus</span>(<span class="mi">s</span>)
+          <span>&prop;</span>
+          <span class="norm-bar">||</span><span class="mbar">v</span><sub><span class="mi">s</span></sub><span class="norm-bar">||</span><sub>2</sub>
+          <span>&equiv;</span>
+          <span class="frac">
+            <span class="num">1</span>
+            <span class="den"><span class="mi">N</span><sub><span class="mi">s</span></sub></span>
+          </span>
+          <span class="sum-op"><span class="sup"><span class="mi">N</span><sub><span class="mi">s</span></sub></span><span class="sym">&sum;</span><span class="sub"><span class="mi">i</span>=1</span></span>
+          <span class="mrm">cos</span>(<span class="mi">e</span><sub>page,<span class="mi">i</span></sub>,&#8201;<span class="mi">e</span><sub>site</sub>),
+          &#8195;
+          <span class="mrm">Radius</span>(<span class="mi">i</span>)
+          <span>=</span>
+          1 &minus; <span class="mrm">cos</span>(<span class="mi">e</span><sub>page,<span class="mi">i</span></sub>,&#8201;<span class="mi">e</span><sub>site</sub>)
+        </span>
+      </div>
+      <div class="eq-note">
+        <strong>直观验证</strong>：单位球面上，若一个站点所有文章方向几乎完全一致，平均向量 <span class="math-inline"><span class="mbar">v</span><sub><span class="mi">s</span></sub></span> 的长度接近 <strong>1.0</strong>（聚焦度极高）；若文章均匀散落各行各业，向量正负抵消，模长趋近 <strong>0</strong>（聚焦度极低）。整个计算复杂度严格为线性 <span class="math-inline"><span class="mi">O</span>(<span class="mi">N</span><sub><span class="mi">s</span></sub><span class="mi">D</span>)</span>，无需聚类超参即可扫完百亿级网页。
+      </div>
+    </div>
+
+    <h3 class="green">4.2 单页成色、原创度与子块修正字段（<code>QualityNsrPQData</code> &amp; <code>PerDocData</code>） <span class="tag leak">泄露 Proto</span></h3>
+    <p>哪怕站点极其权威且页面完全没有跑题，单页本身也可能是“30 字敷衍通告”或“AI 拼凑洗稿”。<code>QualityNsrPQData</code> 负责在站点底盘之上，对<strong>单页自身</strong>做增减修正（Delta）：</p>
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:24%">字段名 / 类型 / 来源</th>
+          <th style="width:35%">精准含义与原注释关键点</th>
+          <th style="width:41%">具体实例（真实内容场景对比）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="field-name">contentEffort</span>
+            <span class="field-meta">类型：<code>repeated VersionedFloatSignal</code></span>
+            <span class="field-meta">所属：<code>QualityNsrPQData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>基于大模型的文章投入度/努力度评估</strong>。原注释明确写明：<em>"LLM-based effort estimation for article pages."</em><br>
+            直接用内部 LLM / 蒸馏模型判断：作者为了写这篇文章，到底有没有做一手实测、独家采访、图表数据整理、代码验证或深度分析，还是仅靠改写/AI 凑字？
+          </td>
+          <td>
+            <div class="ex-box">
+              · <strong>高分例</strong>：<code>rtings.com</code> 一篇电视评测，附带实拍光谱曲线、色域实测表、拆机图与 50 项仪器测试数据 → <code>contentEffort</code> 极高。<br>
+              · <strong>低分例</strong>：某站把官网参数表用 LLM 润色成 2,000 字“十大最好用电视推荐”，零实拍零实测 → <code>contentEffort</code> 极低。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">originalContentScore</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="field-meta">所属：<code>PerDocData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>单页原创度/独特信息分</strong>。泄露文档分析指出，该字段特别用于评估<strong>较短篇幅页面（Thin Content）</strong>是否包含独一无二的原创价值。<br>
+            <strong>设计目的</strong>：避免传统“字数少就扣分”的一刀切误杀（例如一条极短但全网独家的官方汇率/数学定理/报错解决方案）。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某开发者文档页面只有 180 字，但精准给出了某个罕见 Linux Kernel Error Code 的独家修复补丁 → 高 <code>originalContentScore</code>，免受短文惩罚。<br>
+              · 搬运抄袭的 3,000 字长文 → 低 <code>originalContentScore</code>。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">vlq &amp; page2vecLq</span>
+            <span class="field-meta">类型：<code>float</code></span>
+            <span class="field-meta">所属：<code>QualityNsrPQData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            · <code>vlq</code>：URL 级<strong>极低质（Very Low Quality）</strong>分类器预测分。<br>
+            · <code>page2vecLq</code>：基于单页语义向量 <code>page2vec</code> 训练的低质页面分类器分。<br>
+            <strong>设计目的</strong>：专门拦截语义空洞、废话连篇、关键词堆砌、失效模板页。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某些站点的“空标签聚合页”（例如 <code>example.com/tag/diabetes</code> 只有 3 条标题链接、没有实质正文）或 SEO 拼凑页 → <code>vlq</code> 和 <code>page2vecLq</code> 亮红灯，直接压底。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">subchunkData &amp;<br>deltaSubchunkAdjustment</span>
+            <span class="field-meta">类型：<code>Message / float</code></span>
+            <span class="field-meta">所属：<code>QualityNsrPQData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>子块质量查找明细与合成差值</strong>。原注释写明：<code>subchunkData</code> 记录了所查子块（subchunks）的置信度与权重，用来在离线算出最终的标量差值 <code>deltaSubchunkAdjustment</code>，且<strong>明确注释 <code>subchunkData</code> 不直接传入在线 <code>ascorer</code></strong>。<br>
+            <strong>设计目的</strong>：典型的内存分层工程规范——厚重明细留在离线算，线上只带一个轻量的 float 差值。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某大站的子栏目（如 <code>site.com/deals/black-friday/</code>）被识别为独立子块，离线计算该子块相对主站基线的质量差值 <code>deltaSubchunkAdjustment = -0.18</code>，在线直接加减到该页总分，无需带整个子块结构体进内存。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">deltaNsr / deltaPageQuality /<br>linkIncoming / deltaLinkIncoming /<br>numOffdomainAnchors</span>
+            <span class="field-meta">类型：<code>float / int</code></span>
+            <span class="field-meta">所属：<code>QualityNsrPQData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>单页相对站点基线的增量调整与外部锚文本统计</strong>：<br>
+            · <code>deltaNsr</code> / <code>deltaPageQuality</code>：页面相对所属站点 NSR 或历史质量的变化差值（支持增量更新而不必全站重算）。<br>
+            · <code>linkIncoming</code> &amp; <code>deltaLinkIncoming</code>：单页入链规模与近期增量变化。<br>
+            · <code>numOffdomainAnchors</code>：来自<strong>外部其他域名</strong>的独立锚文本数量（排除站内自链作弊）。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 某中等权重博客发了一篇年度重磅研究报告，一周内被 300 个外部权威域名用不同锚文本引用 → <code>deltaLinkIncoming</code> 和 <code>numOffdomainAnchors</code> 骤增 → <code>deltaPageQuality</code> 大幅上调，使该单页突破站点原有档位冲进首页！
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">tofu / chard / keto / rhubarb</span>
+            <span class="field-meta">类型：<code>float / VersionedFloatSignal</code></span>
+            <span class="field-meta">所属：<code>QualityNsrPQData</code></span>
+            <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>Google 内部以食物命名的四大机器学习质量子模型</strong>（训练细节未公开，行业结合 Proto 注释与上下文总结如下 <span class="tag infer">行业解读</span>）：<br>
+            · <code>tofu</code>：面向缺乏历史行为的新 URL / 站点冷启动时的初始质量预测。<br>
+            · <code>chard</code>：内容完整性、真实性与反欺诈/YMYL 综合预测器。<br>
+            · <code>keto</code> &amp; <code>rhubarb</code>（含 <code>unversionedRhubarb</code>）：偏单页相对站点基线的精细质量差值预测模型。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 一篇刚发布 2 小时的新闻或新域名深度文，尚无任何外链和 Navboost 点击 → 系统重点参考 <code>tofu</code> 与 <code>contentEffort</code> 给出初始起跑分，避免好文章永远冷启动失败。
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="purple">4.3 用户行为满意度（Navboost / Craps）与官方政策终排（Topic Authority / Site Reputation Abuse）</h3>
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:24%">系统 / 字段名 / 来源</th>
+          <th style="width:35%">精准含义与作用机制</th>
+          <th style="width:41%">具体实例</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="field-name">goodClicks / badClicks /<br>lastLongestClicks</span>
+            <span class="field-meta">所属：<code>QualityNavboostCrapsCrapsData</code></span>
+            <span class="tag trial">DOJ 庭审</span> <span class="tag leak">泄露 Proto</span>
+          </td>
+          <td>
+            <strong>Navboost 点击满意度三巨头</strong>（滚动保存近 <strong>13 个月</strong> 搜索交互数据，按 Query × 国家/地区 × 移动端/桌面端分桶）：<br>
+            · <code>goodClicks</code>：用户点击后有效停留阅读，未迅速返回重搜。<br>
+            · <code>badClicks</code>：用户点进去几秒立刻按返回键改点别的（Pogosticking，强烈负向）。<br>
+            · <code>lastLongestClicks</code>：整个搜索会话中用户最后停留最长的“终结性满意点击”。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 搜索“python asyncio gather example”：某高权威大站虽然初排第 1，但满屏广告且代码示例过时，用户点进去 3 秒就退回（高 <code>badClicks</code>）；排第 4 的官方文档页用户点进去直接解决问题不再返回（高 <code>lastLongestClicks</code>）→ 几周内 Navboost 自动把第 4 名推上第 1 名。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">Topic Authority（主题权威系统）</span>
+            <span class="field-meta">三项官方核心信号</span>
+            <span class="tag official">官方公开 2023-05</span>
+          </td>
+          <td>
+            Google 搜索中心专门发文披露的主题权威系统（重点用于新闻及医疗/财经/政务等专业领域），包含三大信号：<br>
+            1. <strong>主题与地域显著度（How notable for a topic or location）</strong>：该出版物是否长期深耕该领域或本地。<br>
+            2. <strong>影响力与原创首发（Influence &amp; Original Reporting）</strong>：是否经常首发独家报道并被同行大量转引（对应“Highly Cited”标签）。<br>
+            3. <strong>来源声誉（Source Reputation）</strong>：历史报道记录、行业奖项与专业机构推荐。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 田纳西州纳什维尔市突发暴雨灾情：本地深耕几十年的老牌地方报 <code>tennessean.com</code> 凭借极高的“地域主题显著度 + 现场首发原创”，在 Top Stories 中压倒只做了二次改写的全国性巨型门户。
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <span class="field-name">Site Reputation Abuse<br>（站点声誉滥用政策）</span>
+            <span class="field-meta">Superroot Twiddler + 人工/算法协同</span>
+            <span class="tag official">官方公开 2024-11</span>
+          </td>
+          <td>
+            专门打击<strong>“高权威主站把子目录/子域名租给第三方（或内部缺乏实质监管），借主站声誉在无关高商业价值词上霸屏”</strong>（俗称 Parasite SEO / 寄生 SEO）。<br>
+            <strong>关键技术支撑</strong>：正是依赖 <code>secondarySiteChunk</code> 把寄生目录与主站切开，并在 Twiddler 层对其定向降权，而不误伤主站正常新闻内容。
+          </td>
+          <td>
+            <div class="ex-box">
+              · 2024 年 11 月 Google 明确更新政策：即便主站编辑部形式上参与了一点审核，只要本质上是在借主站名声运营与主业脱节的优惠券/借贷/博彩导购板块（如多家知名大报的 <code>/coupons/</code> 或 <code>/advisor/</code> 目录），该子块直接遭遇断崖式降权，而主站主新闻版块保持正常。
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ==================== CHAPTER 5: END-TO-END 8-STEP PIPELINE ==================== -->
+  <section class="ch" id="ch5">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2>整体端到端流程拆解：一篇网页从“被抓进来”到“排在 SERP / AI Overview 第 1 名”要过哪 8 关？</h2>
+    </div>
+    <p>把前面所有的架构模块和 34 个字段串起来，Google 整个站点主题与权威体系是一条严密的 <strong>8 步数据流水线（Steps 1–4 离线建库与索引压缩，Steps 5–8 在线毫秒级检索、重排与 AI 消费）</strong>：</p>
+
+    <!-- SVG Flowchart of 8 steps -->
+    <div class="figure">
+      <div class="fig-head">
+        <span>图 3 · Google 站点主题与权威信号 8 步端到端全链路流程图</span>
+        <span class="fig-sub">清晰标注每一步的归属系统、核心动作与流转数据</span>
+      </div>
+      <div class="fig-body">
+        <svg viewBox="0 0 1120 205" xmlns="http://www.w3.org/2000/svg">
+          <!-- Row 1: Steps 1 -> 2 -> 3 -> 4 (Offline & Index) -->
+          <rect x="10" y="12" width="248" height="72" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="20" y="32" font-size="11.5" font-weight="800" fill="#1D4ED8">STEP 1 · 抓取渲染与切块</text>
+          <text x="20" y="50" font-size="10.6" fill="#111827">Googlebot / Alexandria / SiteChunker</text>
+          <text x="20" y="68" font-size="10.2" font-family="Consolas,monospace" fill="#475569">→ siteChunk / secondarySiteChunk</text>
+
+          <line x1="258" y1="48" x2="288" y2="48" stroke="#1D4ED8" stroke-width="1.8"/>
+          <polygon points="292,48 283,43 283,53" fill="#1D4ED8"/>
+
+          <rect x="294" y="12" width="248" height="72" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="304" y="32" font-size="11.5" font-weight="800" fill="#1D4ED8">STEP 2 · 站点底盘 NSR 聚合</text>
+          <text x="304" y="50" font-size="10.6" fill="#111827">按 Chunk 汇总链接/Chrome/YMYL</text>
+          <text x="304" y="68" font-size="10.2" font-family="Consolas,monospace" fill="#475569">→ hostNsr, sitePr, pnav, ymyl*</text>
+
+          <line x1="542" y1="48" x2="572" y2="48" stroke="#1D4ED8" stroke-width="1.8"/>
+          <polygon points="576,48 567,43 567,53" fill="#1D4ED8"/>
+
+          <rect x="578" y="12" width="248" height="72" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+          <text x="588" y="32" font-size="11.5" font-weight="800" fill="#B91C1C">STEP 3 · 主题向量几何 &amp; 单页PQ</text>
+          <text x="588" y="50" font-size="10.6" fill="#111827">球面质心/聚焦/半径 + LLM 努力度</text>
+          <text x="588" y="68" font-size="10.2" font-family="Consolas,monospace" fill="#B91C1C">→ Focus, Radius, contentEffort</text>
+
+          <line x1="826" y1="48" x2="856" y2="48" stroke="#B45309" stroke-width="1.8"/>
+          <polygon points="860,48 851,43 851,53" fill="#B45309"/>
+
+          <rect x="862" y="12" width="248" height="72" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+          <text x="872" y="32" font-size="11.5" font-weight="800" fill="#B45309">STEP 4 · 反范式化压缩入库</text>
+          <text x="872" y="50" font-size="10.6" fill="#111827">写入 CompositeDoc / PerDocData</text>
+          <text x="872" y="68" font-size="10.2" font-family="Consolas,monospace" fill="#475569">→ 量化压缩 + 剔除 subchunkData</text>
+
+          <!-- Connector 4 -> 5 -->
+          <polyline points="986,84 986,103 986,118" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+          <polygon points="986,122 981,113 991,113" fill="#0F172A"/>
+
+          <!-- Row 2: Steps 8 <- 7 <- 6 <- 5 (Online Serving) -->
+          <rect x="862" y="124" width="248" height="72" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+          <text x="872" y="144" font-size="11.5" font-weight="800" fill="#B91C1C">STEP 5 · Mustang/Ascorer 初排</text>
+          <text x="872" y="162" font-size="10.6" fill="#111827">毫秒级结合 T*(q,d) 与静态 Q*</text>
+          <text x="872" y="180" font-size="10.2" font-family="Consolas,monospace" fill="#475569">→ 筛出 Top-K 候选文档集</text>
+
+          <line x1="862" y1="160" x2="832" y2="160" stroke="#B91C1C" stroke-width="1.8"/>
+          <polygon points="828,160 837,155 837,165" fill="#B91C1C"/>
+
+          <rect x="578" y="124" width="248" height="72" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="588" y="144" font-size="11.5" font-weight="800" fill="#1D4ED8">STEP 6 · 神经精排 + Navboost</text>
+          <text x="588" y="162" font-size="10.6" fill="#111827">DeepRank/RankBrain + 13月点击</text>
+          <text x="588" y="180" font-size="10.2" font-family="Consolas,monospace" fill="#475569">→ 消费 good/bad/lastLongestClicks</text>
+
+          <line x1="578" y1="160" x2="548" y2="160" stroke="#B91C1C" stroke-width="1.8"/>
+          <polygon points="544,160 553,155 553,165" fill="#B91C1C"/>
+
+          <rect x="294" y="124" width="248" height="72" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
+          <text x="304" y="144" font-size="11.5" font-weight="800" fill="#B91C1C">STEP 7 · Superroot Twiddlers</text>
+          <text x="304" y="162" font-size="10.6" fill="#111827">Topic Authority / 声誉滥用 / YMYL</text>
+          <text x="304" y="180" font-size="10.2" font-family="Consolas,monospace" fill="#B91C1C">→ 终排调权、跨界拦截、多样性打散</text>
+
+          <line x1="294" y1="160" x2="264" y2="160" stroke="#6D28D9" stroke-width="1.8"/>
+          <polygon points="260,160 269,155 269,165" fill="#6D28D9"/>
+
+          <rect x="10" y="124" width="248" height="72" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+          <text x="20" y="144" font-size="11.5" font-weight="800" fill="#6D28D9">STEP 8 · SERP 与 AI Overviews</text>
+          <text x="20" y="162" font-size="10.6" fill="#111827">蓝链呈现 ｜ RAG 入窗/引用/拒答</text>
+          <text x="20" y="180" font-size="10.2" font-family="Consolas,monospace" fill="#6D28D9">→ 决定谁进 LLM 上下文与挂角标</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Detailed 8 step cards -->
+    <div class="step-card offline">
+      <div class="step-head">
+        <span class="step-title">STEP 1 · 抓取、规范化与站点切块（Crawl, Canonicalization &amp; Site Chunking）</span>
+        <span class="step-phase offline">离线 · Googlebot / Alexandria / SiteChunker</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>新抓或重抓的原始 HTML、渲染后 DOM 树、HTTP 响应头与 canonical 标签。</li>
+            <li>全站 URL 路径前缀统计与平台页面标记（如频道作者 ID）。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>确定 Canonical URL，调用 <code>sitechunker.h</code> 按 <code>HOST_LEVEL_V3</code> 生成主分块 <code>siteChunk</code>（特殊大平台下沉至创作者/频道级）。</li>
+            <li>检测同一 Host 下是否存在结构/模板/主题高度异质的大型子目录（如 <code>/wirecutter/</code>、<code>/advisor/</code>、<code>/r/subreddit/</code>），为其划分独立的 <code>secondarySiteChunk</code>。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li><code>QualityNsrNsrChunksProto</code>：每篇 URL 拿到归属主键 <code>siteChunk</code> + 可选 <code>secondarySiteChunk</code> + <code>siteChunkSource</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card offline">
+      <div class="step-head">
+        <span class="step-title">STEP 2 · 分块级底盘信号聚合与 NSR 建模（Site-Level Aggregation &amp; NSR）</span>
+        <span class="step-phase offline">离线批处理 · Goldmine NSR Pipeline</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>同一 <code>siteChunk</code> 下所有历史与新增网页。</li>
+            <li>全网链接图谱、Chrome 浏览汇总日志、历史导航点击日志、权威机构白名单。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>按分块聚合 <code>sitePr</code>、<code>siteLinkIn</code>、<code>chromeInTotal</code>、<code>pnav</code>、<code>clutterScore</code>、<code>siteAutopilotScore</code>。</li>
+            <li>运行垂类与风险分类器，产出 <code>ymylHealthScore</code>、<code>ymylNewsV2Score</code>、<code>shoppingScore</code>、<code>isElectionAuthority</code>、<code>smallPersonalSite</code>。</li>
+            <li>若某新分块页面过少无法独立估算，按模式键回退填充并标记 <code>nsrdataFromFallbackPatternKey = true</code>。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li><code>QualityNsrNsrData</code>：产出该分块核心底盘分 <code>hostNsr</code> / <code>nsr</code>（写入多版本 <code>versionedData</code> 便于灰度）。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card offline">
+      <div class="step-head">
+        <span class="step-title">STEP 3 · 主题向量几何计算与单页成色打分（TopicEmbeddings &amp; Page Quality）</span>
+        <span class="step-phase offline">离线 · TopicEmbeddings &amp; PQ Models</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>抽取正文后的纯净网页文本、标题、DOM 结构、外链锚文本。</li>
+            <li>当前生效的向量模型版本（<code>versionId</code>）。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li><strong>主题几何</strong>：计算每页 <code>pageEmbedding</code> → 按 <code>siteChunk</code> 聚合成 <code>siteEmbedding</code>（及 <code>site2vecEmbeddingEncoded</code>）→ 算出整块聚焦度 <code>siteFocusScore</code> 与每页偏离距离 <code>siteRadius</code>。</li>
+            <li><strong>单页成色</strong>：运行 LLM 努力度模型（<code>contentEffort</code>）、原创度模型（<code>originalContentScore</code>）、低质分类器（<code>vlq</code> / <code>page2vecLq</code>）与 <code>tofu/chard/keto/rhubarb</code>，合并子块信息算出 <code>deltaSubchunkAdjustment</code> 与 <code>deltaNsr</code>。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li><code>QualityAuthorityTopicEmbeddingsVersionedItem</code></li>
+            <li><code>QualityNsrPQData</code> &amp; <code>originalContentScore</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card index">
+      <div class="step-head">
+        <span class="step-title">STEP 4 · 反范式化合并、量化压缩与分层入库（Indexing into Mustang / PerDocData）</span>
+        <span class="step-phase index">建库入存 · Alexandria → Mustang</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>Step 1–3 产出的站点分块表、主题向量表、单页 PQ 信号。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>把站点级 <code>nsr</code>、<code>siteEmbedding</code>、<code>siteFocusScore</code>、<code>siteRadius</code> 反范式化 Join 到每一篇网页。</li>
+            <li>对向量做激进量化压缩（编码为紧凑字节流），并<strong>严格裁剪超重字段</strong>（例如原注释明确 <code>subchunkData</code> 不进在线 <code>ascorer</code>）。</li>
+            <li>依据页面热度与质量，决定放入全内存（RAM）高频索引、SSD 层还是冷存储层（TeraGoogle）。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li>紧凑高效的 <code>PerDocData</code>，可直接支撑数十万 QPS 毫秒级读取。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card online">
+      <div class="step-head">
+        <span class="step-title">STEP 5 · 实时检索与初始打分（Mustang Retrieval &amp; Ascorer Initial Scoring）</span>
+        <span class="step-phase online">在线 · Mustang / Ascorer（~10–30ms）</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>用户 Query（经拼写纠错、实体识别、意图理解、地域与语言标注）。</li>
+            <li>倒排链命中的数万至数十万候选文档及对应 <code>PerDocData</code>。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>并行计算两大核心支柱：<strong>相关性 <span class="math-inline"><span class="mi">T</span><sup>*</sup>(<span class="mi">q</span>, <span class="mi">d</span>)</span></strong>（词频、标题/锚文本匹配、语义近义词）与<strong>静态质量权威 <span class="math-inline"><span class="mi">Q</span><sup>*</sup>(<span class="mi">d</span>)</span></strong>（由 <code>nsr</code>、<code>deltaNsr</code>、<code>vlq</code>、<code>contentEffort</code> 等合成）。</li>
+            <li>把低质站群、<code>vlq</code> 极高页在初排阶段直接淘汰，选出数百篇高潜候选送往精排。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li>初排 Top-K（通常几百至千级）文档候选列表及基础分。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card online">
+      <div class="step-head">
+        <span class="step-title">STEP 6 · 深度语义精排与用户满意度重排（DeepRank / RankBrain + Navboost）</span>
+        <span class="step-phase online">在线 · Reranking Layer</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>Step 5 筛出的 Top-K 候选页。</li>
+            <li><code>Navboost / CrapsData</code> 13 个月历史点击库（按 Query/地区/设备）。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>神经模型（BERT / DeepRank / RankBrain / RankEmbed）精细评估页面与 Query 的深层语义契合度，同时参考站点主题向量是否与 Query 所属领域对齐。</li>
+            <li><strong>Navboost 强纠偏</strong>：如果历史数据显示用户对该 Query 点进某页后总是秒退（高 <code>badClicks</code>），降权；如果频繁产生最终满意停留（高 <code>lastLongestClicks</code>），显著提权。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li>语义与行为双校验后的精排 Top-100 候选列表。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card online">
+      <div class="step-head">
+        <span class="step-title">STEP 7 · Superroot 终排与 Twiddlers 模块化业务/政策调权</span>
+        <span class="step-phase online">在线 · Superroot / Predoc &amp; Postdoc Twiddlers</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>精排后的 Top 候选文档完整特征（含 <code>siteFocusScore</code>、<code>siteRadius</code>、<code>ymyl*</code>、<code>secondarySiteChunk</code>、新闻首发状态）。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li>多个独立 C++ <strong>Twiddler 插件</strong>依次对排名打补丁（不用重训底层大模型即可快速响应业务与政策）：</li>
+            <li>· <strong>Topic Authority Twiddler</strong>：新闻/专业查询下，提权具备领域/地域显著度与原创首发的来源。</li>
+            <li>· <strong>Site Reputation Abuse / 跨界降权</strong>：拦截寄生外包目录与高聚焦垂直站上的极端高 <code>siteRadius</code> 跑题页。</li>
+            <li>· <strong>YMYL 门控与多样性打散</strong>：医疗/选举/财经高危词强制校验 <code>ymylHealthScore</code> / <code>isElectionAuthority</code>；控制同域名霸屏数量；适当扶持优质 <code>smallPersonalSite</code>。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li>最终确定顺序的经典搜索结果列表（Top 10 / 100）。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card ai">
+      <div class="step-head">
+        <span class="step-title">STEP 8 · 经典 SERP 展现与 AI Overviews / AI Mode 权威 Grounding</span>
+        <span class="step-phase ai">在线 · SERP UI &amp; Generative AI Search</span>
+      </div>
+      <div class="step-body">
+        <div class="step-col">
+          <div class="step-col-label">输入 Input</div>
+          <ul>
+            <li>Step 7 产出的高权威排序结果；AI Mode 还会经 <strong>Query Fan-Out</strong> 扇出多条子查询并行跑 Step 5–7。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">核心处理逻辑 Processing</div>
+          <ul>
+            <li><strong>经典 SERP</strong>：直接渲染蓝色链接、Top Stories、精选摘要与 Highly Cited 标签。</li>
+            <li><strong>AI Overviews / AI Mode</strong>：从经过主题权威校验的候选池中抽取高质量段落喂给 Gemini 生成摘要；做多源事实冲突裁决、前端引用卡片（Citation Links）优选；若 YMYL 高危词无合格权威来源，则不触发 AI 摘要、退回蓝链。</li>
+          </ul>
+        </div>
+        <div class="step-col">
+          <div class="step-col-label">输出 Output</div>
+          <ul>
+            <li>传统搜索结果页 + 带可靠权威引用角标的 AI Overview 综合答案。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 6: 3 CONCRETE WALKTHROUGHS ==================== -->
+  <section class="ch" id="ch6">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2>三大真实网站场景全链路推演（Walkthrough）：同一套字段如何给出截然不同的判决？</h2>
+    </div>
+    <p>把理论落到具体网页上最直观。以下展示 3 个典型互联网真实场景（所有数值为基于 Google 公开机制与 Proto 定义的<strong>示意值</strong> <span class="tag infer">示意推演</span>），看同一个字段在三种页面上分别如何赋值并驱动最终排名：</p>
+
+    <div class="case-grid">
+      <!-- Case 1 -->
+      <div class="case-card">
+        <div class="case-title">场景 1 · 权威垂直站的对口深度页（全绿通行）</div>
+        <div class="case-url">https://www.mayoclinic.org/diseases-conditions/type-2-diabetes/diagnosis-treatment/drc-20351193</div>
+        <ul class="kv-list">
+          <li><span class="kv-k">siteChunk：</span><code>"mayoclinic.org"</code>（全站业务高度同质，无需二次切块）</li>
+          <li><span class="kv-k">hostNsr / sitePr：</span>极高（<code>~0.93</code>），且 <code>chromeInTotal</code>、<code>pnav</code> 极高</li>
+          <li><span class="kv-k">ymylHealthScore：</span>极高（权威三甲医学中心认证背书）</li>
+          <li><span class="kv-k">siteFocusScore：</span>很高（<code>~0.86</code>，全站高度专注临床医学）</li>
+          <li><span class="kv-k">siteRadius：</span>极小（页面向量紧贴医学重心，完全对口）</li>
+          <li><span class="kv-k">contentEffort：</span>高（医生团队审校、诊疗流程详实）</li>
+          <li><span class="kv-k">Navboost：</span>高 <code>lastLongestClicks</code>，极低 <code>badClicks</code></li>
+          <li><strong>最终判决</strong>：在“2 型糖尿病如何诊断治疗”查询中稳居 SERP Top 1，并被 <strong>AI Overviews</strong> 优先选作核心事实支撑与首条引用角标。</li>
+        </ul>
+      </div>
+
+      <!-- Case 2 -->
+      <div class="case-card warn">
+        <div class="case-title">场景 2 · 高权威媒体下的寄生/外包商业子目录（切块剥离）</div>
+        <div class="case-url">https://www.major-news-site.com/coupons/best-payday-loans-online/</div>
+        <ul class="kv-list">
+          <li><span class="kv-k">siteChunk：</span><code>"major-news-site.com"</code>（老牌高权重媒体主站）</li>
+          <li><span class="kv-k">secondarySiteChunk：</span><code>"major-news-site.com/coupons"</code>（因路径、DOM 模板与商业联盟主题完全异质，被 <strong>SiteChunker 物理切出</strong>！）</li>
+          <li><span class="kv-k">nsrdataFromFallbackPatternKey：</span><code>false</code>（页面已达标，独立计算，不再白嫖主站 <code>hostNsr</code>）</li>
+          <li><span class="kv-k">clutterScore：</span>高（满屏导流按钮、联盟弹窗与对比广告）</li>
+          <li><span class="kv-k">contentEffort / originalContentScore：</span>低（拼凑各家贷款产品说明书，无独立调研）</li>
+          <li><span class="kv-k">Superroot Twiddler：</span>命中 <strong>Site Reputation Abuse</strong> 策略插件</li>
+          <li><strong>最终判决</strong>：仅该 <code>/coupons</code> 子块被剥离主站光环并深度降权，跌出首页；主站自身的正常时政/财经报道丝毫不受牵连。</li>
+        </ul>
+      </div>
+
+      <!-- Case 3 -->
+      <div class="case-card mid">
+        <div class="case-title">场景 3 · 强垂直机构站夹带“跨界离群页”（半径拦截）</div>
+        <div class="case-url">https://www.regional-water-utility.gov/news/health-tips-detox-tea-liver/</div>
+        <ul class="kv-list">
+          <li><span class="kv-k">siteChunk：</span><code>"regional-water-utility.gov"</code>（地方水务/市政官方站，仅偶发几篇转发文，未形成独立子目录）</li>
+          <li><span class="kv-k">hostNsr：</span>高（<code>~0.85</code>，政府官方域名，拥有大量本地政府外链）</li>
+          <li><span class="kv-k">siteFocusScore：</span>高（<code>~0.84</code>，全站 98% 是水质监测、供水公告、水费缴纳）</li>
+          <li><span class="kv-k">siteRadius：</span><strong>异常爆表</strong>（这篇“护肝排毒茶”的 <code>pageEmbedding</code> 飞进医学养生空间，距水务质心极远！）</li>
+          <li><span class="kv-k">ymylHealthScore：</span>极低（水务局并无临床医疗资质）</li>
+          <li><span class="kv-k">originalContentScore：</span>低（转载自第三方养生号，非原创首发）</li>
+          <li><strong>最终判决</strong>：高聚焦站点出现极端 <code>siteRadius</code> + 命中 YMYL 医疗但无医疗资质 → <strong>剥离主站高 NSR 加成</strong>，绝不放进医疗搜索首页，更禁止进入 AI Overviews 上下文窗口！</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 7: AI SEARCH CONSUMPTION ==================== -->
+  <section class="ch" id="ch7">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2>延伸视角：Google 如何在 AI Overviews / AI Mode 中消费这套站点主题体系？</h2>
+    </div>
+    <p>根据 Google 官方博客（AI Overviews / AI Mode 架构披露）及 Information Gain 专利（<code>US11328027B2</code>），Google 的生成式搜索<strong>并没有抛弃传统索引另起炉灶</strong>，而是深度复用上述整套站点主题与权威体系来解决大模型 RAG 最致命的三个问题——<strong>检索投毒、事实冲突与权威幻觉</strong>：</p>
+
+    <table class="dict">
+      <thead>
+        <tr>
+          <th style="width:22%">AI 搜索关键节点</th>
+          <th style="width:26%">消费的 Google 体系信号</th>
+          <th style="width:52%">具体作用与实例说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Query Fan-Out 并发检索与风险路由</strong></td>
+          <td><code>ymylHealthScore</code><br><code>ymylNewsV2Score</code><br><code>isElectionAuthority</code></td>
+          <td>当用户在 AI Mode 提出复杂问题（如“孕妇能吃布洛芬吗，有哪些替代方案”），系统会把主问题扇出（Fan-Out）成 5–8 个子查询并发检索。对于命中 YMYL 医疗风险的子查询，直接提高候选源的 <code>nsr</code> 与医疗资质门槛。</td>
+        </tr>
+        <tr>
+          <td><strong>2. 上下文入窗过滤（Passage Selection）</strong></td>
+          <td><code>siteFocusScore</code><br><code>siteRadius</code><br><code>contentEffort</code> / <code>vlq</code></td>
+          <td>LLM 的上下文窗口只装得下 Top 5–15 段精华文本，且大模型天然有“迷信官方域名”的偏置。系统在片段进入 Gemini Prompt <strong>之前</strong>，就必须利用 <code>siteRadius</code> 踢掉“水务局官网转载的护肝文”、用 <code>contentEffort</code> 与 <strong>Information Gain（信息增益）</strong>踢掉互相抄袭的 AI 洗稿页。</td>
+        </tr>
+        <tr>
+          <td><strong>3. 多源事实冲突仲裁与引用归因（Grounding &amp; Citation）</strong></td>
+          <td><code>hostNsr</code> · <code>siteChunk</code><br><code>Topic Authority</code>（原创首发）<br><code>originalContentScore</code></td>
+          <td>当 5 个网页都在说同一结论、或者两个网页说法矛盾时：① 冲突裁决优先采信当前主题上 <code>nsr</code> 高且主题高度对口的一手机构；② 答案生成后经 Grounding 校验，前端展示的<strong>引用角标卡片（Citation）</strong>优先挂给原发权威源（如 Mayo Clinic 或首发媒体），而不是二次搬运站或外包子目录。</td>
+        </tr>
+        <tr>
+          <td><strong>4. 高危查询防幻觉拒答（Confidence Gating）</strong></td>
+          <td>全支撑集最高 <code>nsr</code><br>+ 垂类资质与 <code>siteRadius</code></td>
+          <td>对于医疗用药、突发新闻、选举规则等高风险问题，如果检索回来的所有支撑片段都不存在“高权威且主题对口”的来源，系统直接抑制 AI Overview 触发，降级回传统十条蓝链，防止 AI 一本正经地拼凑错误结论。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout green">
+      <strong>全文一手核查出处</strong>：<br>
+      1. <span class="tag official">官方公开</span> Google Search Central: <em>Understanding news topic authority</em> (2023-05) &amp; <em>Updating our site reputation abuse policy</em> (2024-11) &amp; Search Quality Rater Guidelines (E-E-A-T / YMYL).<br>
+      2. <span class="tag official">官方公开</span> Google Patent <code>US11328027B2</code> (<em>Contextual estimation of link information gain</em>).<br>
+      3. <span class="tag trial">DOJ 庭审</span> <em>United States of America v. Google LLC</em> (D.D.C., 2023–2024) 庭审证词与公开 Exhibits（Pandu Nayak、Hyung-Jin Kim、Eric Lehman 关于 <span class="math-inline"><span class="mi">T</span><sup>*</sup></span>、<span class="math-inline"><span class="mi">Q</span><sup>*</sup></span>、NSR、Navboost、Mustang、Ascorer、Superroot、Twiddlers 的阐述）。<br>
+      4. <span class="tag leak">泄露 Proto</span> Google Content Warehouse API v0.4.0 公开镜像（<code>QualityNsrNsrChunksProto</code>、<code>QualityNsrNsrData</code>、<code>QualityAuthorityTopicEmbeddingsVersionedItem</code>、<code>QualityNsrPQData</code>、<code>QualityNsrPQDataSubchunkData</code>、<code>QualityNavboostCrapsCrapsData</code>、<code>PerDocData</code>）。
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
